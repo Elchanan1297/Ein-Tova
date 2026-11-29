@@ -45,6 +45,11 @@
   input:is([type='text'], [type='number'], [type='datetime-local'], [type='time'], [type='search']):hover {
     border-color: rgba(217, 182, 111, 0.35);
   }
+  /* RTL flips the native time segments: the "minutes" box becomes hours (max 23). */
+  input:is([type='datetime-local'], [type='time']) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
 
   ::selection { background: rgba(217, 182, 111, 0.35); color: var(--color-cream); }
 }

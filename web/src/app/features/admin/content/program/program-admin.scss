@@ -44,7 +44,8 @@ input {
 
 .icon-sel { min-width: 150px; --sel-radius: 10px; --sel-pad: 6px 10px; }
 
-.time { width: 110px; font-family: var(--font-display); font-weight: 700; color: var(--color-gold); }
+/* RTL flips the native time segments: the "minutes" box becomes hours (max 23). */
+.time { direction: ltr; unicode-bidi: isolate; text-align: center; width: 110px; font-family: var(--font-display); font-weight: 700; color: var(--color-gold); }
 .title { flex: 1; min-width: 160px; }
 
 .check { display: flex; align-items: center; gap: 6px; font-size: 14px; input { width: 18px; height: 18px; accent-color: var(--color-gold); } }
