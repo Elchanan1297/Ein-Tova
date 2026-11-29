@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { VoicePlayer } from '../../core/audio/voice-player';
 import { ShowApi } from './data/show-api';
+import { GoalScene } from './scenes/goal-scene';
 import { GreetingsScene } from './scenes/greetings-scene';
+import { WallScene } from './scenes/wall-scene';
 import { LeaderboardScene } from './scenes/leaderboard-scene';
 import { OpeningScene } from './scenes/opening-scene';
 import { QuizScene } from './scenes/quiz-scene';
@@ -12,13 +14,13 @@ import { ShowStore } from './show-store';
 
 /**
  * מסך המצגת (מחשב מחובר למקרן/טלוויזיה). מה שמוצג נשלט מהניהול, או מהמקלדת:
- * 0 פתיחת האירוע (קריינות) · 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · W הכרזת זוכה · F מסך מלא
+ * 0 פתיחת האירוע (קריינות) · 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · 6 יעד משפחתי · 7 קיר ברכות · W הכרזת זוכה · F מסך מלא
  * רווח עצירה/המשך (קריינות או סרטון) · R מההתחלה
  * בחידון: ← השאלה הבאה · → הקודמת · Enter חשיפת התשובה · A אוטומטי
  */
 @Component({
   selector: 'app-show-page',
-  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene],
+  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene, GoalScene, WallScene],
   providers: [ShowStore],
   templateUrl: './show-page.html',
   styleUrl: './show-page.scss',
@@ -36,6 +38,13 @@ export default class ShowPage {
   private lastWinner: string | null = null;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => clearInterval(this.clock));
+    // אבן דרך: החגיגה נשארת 10 שניות מעל כל סצנה
+    effect(() => {
+      if (!this.show.milestone()) return;
+      clearTimeout(this.milestoneTimer);
+      this.milestoneTimer = setTimeout(() => this.show.milestone.set(null), 10_000);
+    });
     // בכל הכרזה חדשה: הקול של אבא (אם יש קליפ), עם תמלול
     effect(() => {
       const s = this.show.state();
@@ -51,6 +60,21 @@ export default class ShowPage {
     const s = this.show.state();
     return s?.scene === 'opening' ? `opening:${s.cue}` : this.show.scene();
   });
+
+  /** משימת בזק פעילה: פס קטן בתחתית המסך עם ספירה לאחור */
+  protected readonly now = signal(Date.now());
+  protected readonly flash = computed(() => {
+    const now = this.now();
+    return this.show.points()?.flash.find((f) => Date.parse(f.closesAt + 'Z') > now) ?? null;
+  });
+  protected readonly flashLeft = computed(() => {
+    const f = this.flash();
+    if (!f) return '';
+    const s = Math.max(0, Math.round((Date.parse(f.closesAt + 'Z') - this.now()) / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  });
+  private readonly clock = setInterval(() => this.now.set(Date.now()), 1000);
+  private milestoneTimer: ReturnType<typeof setTimeout> | undefined;
 
   private inQuiz(): boolean {
     return this.show.scene() === 'quiz';
@@ -82,6 +106,8 @@ export default class ShowPage {
         case 'Digit3': await this.api.setScene('greetings'); break;
         case 'Digit4': await this.api.setScene('quiz'); break;
         case 'Digit5': await this.api.setScene('stats'); break;
+        case 'Digit6': await this.api.setScene('goal'); break;
+        case 'Digit7': await this.api.setScene('wall'); break;
         // RTL: שמאלה = קדימה
         case 'ArrowLeft': if (this.inQuiz()) await this.api.quiz('next'); else return; break;
         case 'ArrowRight': if (this.inQuiz()) await this.api.quiz('prev'); else return; break;

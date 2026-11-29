@@ -6,9 +6,11 @@ import { TXN_TEXT } from '../../../core/points/points-models';
 import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { connectPointsAdmin } from '../data/points-admin-live';
+import { GoalPanel } from './ui/goal-panel';
+import { RewardsPanel } from './ui/rewards-panel';
 import { ADMIN_ERRORS, AdminTxn, PointsAdminApi, PointsDashboard, WalletRow } from '../data/points-admin-api';
 
-type Tab = 'summary' | 'wallets' | 'settings';
+type Tab = 'summary' | 'wallets' | 'rewards' | 'goal' | 'settings';
 
 interface SettingsForm {
   pointsEnabled: boolean;
@@ -18,6 +20,15 @@ interface SettingsForm {
   adminLockMinutes: number;
   missionMaxTextLength: number;
   pointsPausedWindows: string;
+  rewardsEnabled: boolean;
+  giftsEnabled: boolean;
+  goalEnabled: boolean;
+  flashEnabled: boolean;
+  giftMin: number;
+  giftMax: number;
+  giftDailyLimit: number;
+  giftAllowAnonymous: boolean;
+  giftRequireApproval: boolean;
 }
 
 const SETTING_ERRORS: Record<string, string> = {
@@ -25,6 +36,9 @@ const SETTING_ERRORS: Record<string, string> = {
   adminLockMinutes: 'נעילה: בין 1 ל־60 דקות.',
   missionMaxTextLength: 'אורך טקסט: בין 50 ל־2000.',
   pointsPausedWindows: 'חלונות ההפסקה לא תקינים (JSON עם from / to, ו־to אחרי from).',
+  giftMin: 'מתנה: המינימום בין 1 ל־100,000, ולא מעל המקסימום.',
+  giftMax: 'מתנה: המקסימום בין 1 ל־100,000.',
+  giftDailyLimit: 'מתנות ליום: בין 1 ל־100.',
 };
 
 /**
@@ -33,7 +47,7 @@ const SETTING_ERRORS: Record<string, string> = {
  */
 @Component({
   selector: 'app-points-admin',
-  imports: [DatePipe, RouterLink, EyeLoader, Icon],
+  imports: [DatePipe, RouterLink, EyeLoader, Icon, RewardsPanel, GoalPanel],
   templateUrl: './points-admin.html',
   styleUrls: ['./ui/points-admin-common.scss', './points-admin.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -233,6 +247,15 @@ export default class PointsAdmin {
         adminLockMinutes: Number(s['adminLockMinutes'] ?? 5),
         missionMaxTextLength: Number(s['missionMaxTextLength'] ?? 1000),
         pointsPausedWindows: s['pointsPausedWindows'] ?? '',
+        rewardsEnabled: s['rewardsEnabled'] === '1',
+        giftsEnabled: s['giftsEnabled'] === '1',
+        goalEnabled: s['goalEnabled'] === '1',
+        flashEnabled: s['flashEnabled'] === '1',
+        giftMin: Number(s['giftMin'] ?? 10),
+        giftMax: Number(s['giftMax'] ?? 500),
+        giftDailyLimit: Number(s['giftDailyLimit'] ?? 5),
+        giftAllowAnonymous: s['giftAllowAnonymous'] === '1',
+        giftRequireApproval: s['giftRequireApproval'] !== '0',
       };
       this.form.set(f);
       this.saved.set(f);

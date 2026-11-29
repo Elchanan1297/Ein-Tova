@@ -7,6 +7,12 @@ export const pointsGuard: CanActivateFn = async (route) => {
   const config = inject(ConfigStore);
   const router = inject(Router);
   const cfg = await config.ready();
-  const need = route.data?.['feature'] === 'missions' ? cfg?.points?.missionsEnabled : cfg?.points?.pointsEnabled;
+  const p = cfg?.points;
+  const feature = route.data?.['feature'] as string | undefined;
+  const need =
+    feature === 'missions' ? p?.missionsEnabled
+    : feature === 'rewards' ? p?.rewardsEnabled
+    : feature === 'gifts' ? p?.giftsEnabled
+    : p?.pointsEnabled;
   return need === true ? true : router.createUrlTree(['/home']);
 };

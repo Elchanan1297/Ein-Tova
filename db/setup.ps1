@@ -28,7 +28,7 @@ $scripts = @(
     '009_admin_settings.sql', '010_admin_questions.sql', '011_admin_guests.sql',
     '012_admin_content.sql', '013_admin_reset_all.sql', '014_photos.sql', '015_save_the_date.sql',
     '016_show_quiz.sql', '017_phone_game.sql', '018_dashboard.sql', '019_dashboard_charts.sql', '020_ai_insights.sql',
-    '021_show_opening.sql', '022_points_core.sql', '023_points_procs.sql'
+    '021_show_opening.sql', '022_points_core.sql', '023_points_procs.sql', '024_points_phase_b.sql'
 )
 $sampleOnly = '003_seed_sample.sql', '007_seed_content_sample.sql', '008_seed_voice_sample.sql'
 

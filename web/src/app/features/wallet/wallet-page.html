@@ -17,6 +17,15 @@
     <div class="stat lg"><b>{{ w.completed }}</b><span>משימות הושלמו</span></div>
   </section>
 
+  @if (w.reserved > 0) {
+    <p class="hint rise">{{ w.reserved }} נקודות שמורות לתגמול שמחכה לאישור</p>
+  }
+  @if (config.rewardsEnabled() || config.giftsEnabled()) {
+    <div class="row-btns rise" style="--d: 0.12s">
+      @if (config.rewardsEnabled()) { <a class="b lg press btn2" routerLink="/shop"><app-icon name="gift" /> לחנות</a> }
+      @if (config.giftsEnabled()) { <a class="b lg press btn2" routerLink="/gift"><app-icon name="heart" /> לתת במתנה</a> }
+    </div>
+  }
   @if (config.missionsEnabled()) {
     <a class="cta b lg gs press rise" style="--d: 0.14s" routerLink="/missions">
       <app-icon name="flag" />
@@ -32,6 +41,10 @@
       <app-icon name="pencil" /> {{ w.revisionCount === 1 ? 'הגשה אחת מחכה לתיקון קטן' : w.revisionCount + ' הגשות מחכות לתיקון קטן' }}
     </p>
   }
+}
+
+@if (config.goalEnabled()) {
+  <app-goal-meter class="rise" style="--d: 0.18s" />
 }
 
 <section class="history lg rise" style="--d: 0.2s" aria-labelledby="hist-title">

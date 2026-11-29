@@ -12,6 +12,8 @@
 <div class="tabs" role="tablist" aria-label="אזורים">
   <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'summary'" (click)="setTab('summary')">סיכום</button>
   <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'wallets'" (click)="setTab('wallets')">יתרות</button>
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'rewards'" (click)="setTab('rewards')">חנות ומימושים</button>
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'goal'" (click)="setTab('goal')">יעד</button>
   <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'settings'" (click)="setTab('settings')">הדלקה והגדרות</button>
 </div>
 
@@ -135,6 +137,14 @@
   </div>
 </div>
 
+<!-- ===== חנות ומימושים / יעד (נטענים רק כשפותחים) ===== -->
+@if (tab() === 'rewards') {
+  <div class="panel" role="tabpanel"><app-rewards-panel /></div>
+}
+@if (tab() === 'goal') {
+  <div class="panel" role="tabpanel"><app-goal-panel /></div>
+}
+
 <!-- ===== הגדרות ===== -->
 <div class="panel" role="tabpanel" [hidden]="tab() !== 'settings'">
   @if (form(); as f) {
@@ -146,6 +156,41 @@
       <div class="tile card lg">
         <div class="meta"><strong>לוח משימות</strong><small>דורש גם ארנק. כולל זיכוי אוטומטי מהמשחק</small></div>
         <label class="check control"><input type="checkbox" [checked]="f.missionsEnabled" (change)="patch('missionsEnabled', $any($event.target).checked)" /> {{ f.missionsEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>חנות תגמולים</strong><small>קנייה בנקודות. תגמולים מוגדרים בטאב "חנות ומימושים"</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.rewardsEnabled" (change)="patch('rewardsEnabled', $any($event.target).checked)" /> {{ f.rewardsEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>מתנות בין משתתפים</strong><small>העברת נקודות עם הקדשה</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.giftsEnabled" (change)="patch('giftsEnabled', $any($event.target).checked)" /> {{ f.giftsEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>יעד משפחתי</strong><small>מד התקדמות ואבני דרך (בטאב "יעד")</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.goalEnabled" (change)="patch('goalEnabled', $any($event.target).checked)" /> {{ f.goalEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>משימות בזק</strong><small>נפתחות מ"הפעלת בזק" בדף המשימות</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.flashEnabled" (change)="patch('flashEnabled', $any($event.target).checked)" /> {{ f.flashEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>מתנה: טווח נקודות</strong><small>מינימום ומקסימום למתנה אחת</small></div>
+        <div class="control two">
+          <input type="number" min="1" aria-label="מינימום" [value]="f.giftMin" (input)="patch('giftMin', +$any($event.target).value)" />
+          <input type="number" min="1" aria-label="מקסימום" [value]="f.giftMax" (input)="patch('giftMax', +$any($event.target).value)" />
+        </div>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>מתנות ליום</strong><small>לכל משתתף, ב־24 שעות</small></div>
+        <input class="control" type="number" min="1" max="100" [value]="f.giftDailyLimit" (input)="patch('giftDailyLimit', +$any($event.target).value)" />
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>הקדשה באישור</strong><small>ההקדשה מגיעה למקבל רק אחרי שאישרתם (הנקודות מיד)</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.giftRequireApproval" (change)="patch('giftRequireApproval', $any($event.target).checked)" /> {{ f.giftRequireApproval ? 'כן' : 'לא' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>מתנה בעילום שם</strong><small>המקבל לא רואה ממי</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.giftAllowAnonymous" (change)="patch('giftAllowAnonymous', $any($event.target).checked)" /> {{ f.giftAllowAnonymous ? 'מותר' : 'לא' }}</label>
       </div>
       <div class="tile card lg">
         <div class="meta"><strong>שם המטבע</strong><small>מופיע בכל האפליקציה</small></div>

@@ -13,7 +13,9 @@ internal sealed class PointsRepository(SqlConnection db) : RepositoryBase(db)
     public async Task<PointsConfig> GetConfigAsync()
     {
         var r = await Db.QueryFirstAsync(StoredProcedures.GetPointsConfig, commandType: Sp);
-        return new PointsConfig((bool)r.PointsEnabled, (bool)r.MissionsEnabled, (bool)r.LeaderboardEnabled, (string)r.CurrencyName, (bool)r.Paused);
+        return new PointsConfig((bool)r.PointsEnabled, (bool)r.MissionsEnabled, (bool)r.LeaderboardEnabled, (string)r.CurrencyName, (bool)r.Paused,
+            (bool)r.RewardsEnabled, (bool)r.GiftsEnabled, (bool)r.GoalEnabled, (bool)r.FlashEnabled,
+            (int)r.GiftMin, (int)r.GiftMax, (bool)r.GiftAllowAnonymous);
     }
 
     // ---------- מוזמן ----------

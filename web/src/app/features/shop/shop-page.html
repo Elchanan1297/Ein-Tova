@@ -1,0 +1,90 @@
+<header class="head rise">
+  <h1>חנות התגמולים</h1>
+  <p class="bal">
+    <app-coin /> <b>{{ available() }}</b> {{ config.currencyName() }} פנויות
+    @if ((wallet.wallet()?.reserved ?? 0) > 0) { <small>({{ wallet.wallet()?.reserved }} שמורות)</small> }
+  </p>
+</header>
+
+@if (done(); as d) {
+  <div class="done lg rise" role="status">
+    <app-coin [shine]="true" />
+    <p>
+      <strong>{{ d.name }}</strong>
+      {{ d.pending ? 'נשלח לאישור. הנקודות שמורות בינתיים.' : 'שלך! נעדכן כשזה בדרך אליך.' }}
+    </p>
+    <button type="button" class="b x" aria-label="סגירה" (click)="done.set(null)"><app-icon name="x" /></button>
+  </div>
+}
+
+@if (rewards() === null) {
+  @if (failed()) {
+    <p class="note" role="alert">לא הצלחנו לטעון את החנות. נסו שוב בעוד רגע.</p>
+  } @else {
+    <app-eye-loader [size]="48" label="טוען את החנות" />
+  }
+} @else if (rewards()!.length === 0) {
+  <p class="note">החנות עוד ריקה. בקרוב יהיו כאן הפתעות.</p>
+} @else {
+  <ul class="grid">
+    @for (r of rewards(); track r.rewardId; let i = $index) {
+      <li class="card lg rise" [style.--d.s]="0.04 * i" [class.off]="r.state !== 'Available'">
+        @if (r.imageUrl) {
+          <img [src]="r.imageUrl" alt="" loading="lazy" />
+        }
+        <div class="body">
+          <strong>{{ r.name }}</strong>
+          @if (r.description) { <p>{{ r.description }}</p> }
+          <div class="meta">
+            <span class="price"><app-coin /> {{ r.price }}</span>
+            @if (r.stock !== null && r.state === 'Available') { <small>נשארו {{ r.stock }}</small> }
+            @if (r.requiresApproval) { <small>באישור</small> }
+          </div>
+        </div>
+        @if (r.state === 'Available') {
+          <button type="button" class="b lg gs press buy" [disabled]="available() < r.price" (click)="open(r)">
+            {{ available() < r.price ? 'חסרות ' + (r.price - available()) : 'לקנות' }}
+          </button>
+        } @else {
+          <span class="state">{{ stateText[r.state] }}</span>
+        }
+      </li>
+    }
+  </ul>
+}
+
+@if (mine().length) {
+  <section class="mine lg rise" aria-labelledby="mine-title">
+    <h2 id="mine-title">התגמולים שלי</h2>
+    <ul>
+      @for (m of mine(); track m.redemptionId) {
+        <li>
+          <span class="what"><strong>{{ m.name }}</strong><small>{{ m.price }} {{ config.currencyName() }}</small></span>
+          <span class="status" [attr.data-status]="m.status">{{ redemptionText[m.status] }}</span>
+        </li>
+        @if (m.note) { <li class="note-row">{{ m.note }}</li> }
+      }
+    </ul>
+  </section>
+}
+
+<dialog #confirm class="sheet lg" aria-labelledby="buy-title" (click)="$event.target === confirm && close()">
+  @if (picked(); as r) {
+    <h2 id="buy-title">לקנות את "{{ r.name }}"?</h2>
+    <p class="sum"><app-coin /> {{ r.price }} {{ config.currencyName() }}</p>
+    <p class="muted">
+      @if (r.requiresApproval) {
+        הנקודות יישמרו בצד עד שנאשר. אם לא נאשר, הן יחזרו אליך.
+      } @else {
+        אחרי הקנייה יישארו לך {{ after() }}.
+      }
+    </p>
+    @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+    <div class="btns">
+      <button type="button" class="b lg gs press" [disabled]="busy()" (click)="buy()">
+        @if (busy()) { <app-eye-loader [size]="22" label="קונה" /> } @else { כן, לקנות }
+      </button>
+      <button type="button" class="b lg press" (click)="close()">לא עכשיו</button>
+    </div>
+  }
+</dialog>

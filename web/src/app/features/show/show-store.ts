@@ -4,6 +4,7 @@ import { AdminSession } from '../../core/auth/admin-session';
 import { AdminGreeting, AdminVoiceClip, ContentApi } from '../admin/data/content-api';
 import { Leaderboard } from '../leaderboard/data/leaderboard-models';
 import { ShowApi, ShowOpening, ShowState } from './data/show-api';
+import { MilestonePayload, ShowPoints, ShowPointsApi } from './data/show-points';
 
 /**
  * מצב המסך הגדול: חיבור SignalR שמקבל את הסצנה ואת לוח התוצאות.
@@ -22,6 +23,11 @@ export class ShowStore {
   readonly connected = signal(false);
   readonly clockOffset = signal(0);
   readonly scene = computed(() => this.state()?.scene ?? 'welcome');
+  /** נקודות (שלב ב׳): יעד, קיר, בזק. נטען בכל אירוע "points" מהשרת ובכל חיבור מחדש */
+  readonly points = signal<ShowPoints | null>(null);
+  /** אבן דרך שהושגה עכשיו: חגיגה מעל כל סצנה */
+  readonly milestone = signal<MilestonePayload | null>(null);
+  private readonly pointsApi = inject(ShowPointsApi);
 
   private winnerClips: AdminVoiceClip[] = [];
   private destroyed = false;
@@ -46,8 +52,15 @@ export class ShowStore {
       this.state.set(s);
     });
     this.hub.on('leaderboard', (b: Leaderboard) => this.board.set(b));
+    this.hub.on('points', (e: { type: string; payload: MilestonePayload | null }) => {
+      if (e.type === 'milestone' && e.payload) this.milestone.set(e.payload);
+      void this.loadPoints();
+    });
     this.hub.onreconnecting(() => this.connected.set(false));
-    this.hub.onreconnected(() => this.connected.set(true));
+    this.hub.onreconnected(() => {
+      this.connected.set(true);
+      void this.loadPoints();
+    });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       void this.hub.stop();
@@ -55,6 +68,10 @@ export class ShowStore {
 
     void this.connect();
     void this.loadContent();
+    void this.loadPoints();
+    // גיבוי: אם אירוע הוחמץ, הבזק שנגמר והקיר מתעדכנים בכל זאת
+    const timer = setInterval(() => void this.loadPoints(), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
   /** קליפ אקראי לזוכה, אם יש */
@@ -71,6 +88,14 @@ export class ShowStore {
       } catch {
         await new Promise((r) => setTimeout(r, 3000));
       }
+    }
+  }
+
+  async loadPoints(): Promise<void> {
+    try {
+      this.points.set(await this.pointsApi.load());
+    } catch {
+      // בלי נתוני נקודות: הסצנות האלה מציגות טעינה
     }
   }
 

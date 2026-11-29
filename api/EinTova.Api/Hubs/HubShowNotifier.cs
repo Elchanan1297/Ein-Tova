@@ -15,4 +15,7 @@ public sealed class HubShowNotifier(IHubContext<ShowHub> hub) : IShowNotifier
 
     public Task PhotoPublishedAsync(IReadOnlyList<Guid> publicIds, CancellationToken ct = default) =>
         hub.Clients.All.SendAsync(ShowHub.PhotoPublished, publicIds, ct);
+
+    public Task PointsAsync(string type, object? payload = null, CancellationToken ct = default) =>
+        hub.Clients.All.SendAsync(ShowHub.Points, new { type, payload }, ct);
 }

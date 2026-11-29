@@ -24,6 +24,7 @@ public static class ApplicationMappings
         app.MapAiEndpoints();
         app.MapPointsEndpoints();
         app.MapPointsAdminEndpoints();
+        app.MapEngagementEndpoints();
 
         app.MapHub<ShowHub>("/hubs/show");
         app.MapHub<StateHub>("/hubs/state");

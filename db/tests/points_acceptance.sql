@@ -22,6 +22,10 @@ INSERT #ctx(k,s) SELECT 'paused',SettingValue FROM dbo.Settings WHERE SettingKey
 UPDATE dbo.Settings SET SettingValue=N'1' WHERE SettingKey IN ('PointsEnabled','MissionsEnabled');
 UPDATE dbo.Settings SET SettingValue=NULL WHERE SettingKey='PointsPausedWindows';
 
+-- משימות קיימות (אמיתיות או לדוגמה) מושהות בזמן הבדיקה, כדי שלא יזכו את משתמשי הבדיקה. חוזרות בסוף
+IF OBJECT_ID('tempdb..#activeMissions') IS NOT NULL DROP TABLE #activeMissions;
+SELECT MissionId INTO #activeMissions FROM dbo.Missions WHERE IsActive=1;
+UPDATE dbo.Missions SET IsActive=0 WHERE IsActive=1;
 INSERT dbo.Families(Name,SortOrder) VALUES(N'__בדיקת נקודות',999);
 DECLARE @f INT=SCOPE_IDENTITY();
 INSERT dbo.Guests(FamilyId,FullName,Code,IsTest) VALUES(@f,N'בודק 1','ZZPTS001',1);
@@ -188,6 +192,7 @@ DECLARE @f INT=(SELECT v FROM #ctx WHERE k='fam');
 DELETE dbo.Missions WHERE MissionId IN (SELECT v FROM #ctx WHERE k LIKE 'm%');
 DELETE dbo.Guests WHERE FamilyId=@f;
 DELETE dbo.Families WHERE FamilyId IN (@f,(SELECT v FROM #ctx WHERE k='fam2'));
+UPDATE dbo.Missions SET IsActive=1 WHERE MissionId IN (SELECT MissionId FROM #activeMissions);
 DELETE dbo.AdminAudit WHERE Actor IN (N'בדיקה',N'אדמין א',N'אדמין ב');
 UPDATE dbo.Settings SET SettingValue=(SELECT s FROM #ctx WHERE k='flagP') WHERE SettingKey='PointsEnabled';
 UPDATE dbo.Settings SET SettingValue=(SELECT s FROM #ctx WHERE k='flagM') WHERE SettingKey='MissionsEnabled';

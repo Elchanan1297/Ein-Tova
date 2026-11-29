@@ -7,6 +7,6 @@ namespace EinTova.Business.Points;
 public interface IPointsNotifier
 {
     Task GuestAsync(int guestId, params string[] events);
-    Task AllGuestsAsync(string evt);
+    Task AllGuestsAsync(string evt, object? payload = null);
     Task AdminsAsync(string evt);
 }

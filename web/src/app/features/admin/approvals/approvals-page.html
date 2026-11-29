@@ -5,6 +5,40 @@
   </div>
 </header>
 
+<div class="modes" role="group" aria-label="מה לאשר">
+  <button type="button" class="b" [attr.aria-pressed]="section() === 'submissions'" (click)="section.set('submissions')">הגשות</button>
+  <button type="button" class="b" [attr.aria-pressed]="section() === 'gifts'" (click)="section.set('gifts')">
+    הקדשות במתנות @if (giftPending()) { <span class="count">{{ giftPending() }}</span> }
+  </button>
+</div>
+
+@if (section() === 'gifts') {
+  <section class="card lg">
+    <h2>הקדשות שמחכות</h2>
+    <p class="muted">הנקודות כבר עברו. ההקדשה מגיעה למקבל רק אחרי אישור. הסתרה לא מבטלת את המתנה.</p>
+    @if (giftMessages() === null) {
+      <app-eye-loader [size]="32" label="טוען" />
+    } @else {
+      <ul class="gifts">
+        @for (g of giftMessages(); track g.transferId) {
+          <li>
+            <div class="gmain">
+              <strong>{{ g.fromName }} → {{ g.toName }} · {{ g.amount }} נק׳ @if (g.isAnonymous) { <span class="chip">בעילום שם</span> } @if (g.isTest) { <span class="chip warn">בדיקה</span> }</strong>
+              <p class="text">{{ g.message }}</p>
+              <small class="muted">{{ g.createdAt + 'Z' | date: 'd/M HH:mm' }}</small>
+            </div>
+            <div class="big-actions">
+              <button type="button" class="b lg gs press btn big" (click)="decideGift(g, true)"><app-icon name="check" /> אישור</button>
+              <button type="button" class="b lg press btn big danger" (click)="decideGift(g, false)">הסתרה</button>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">אין הקדשות שמחכות.</li>
+        }
+      </ul>
+    }
+  </section>
+} @else {
 <div class="tabs" role="tablist" aria-label="סטטוס">
   @for (t of tabs; track t.id) {
     <button type="button" role="tab" class="b" [attr.aria-selected]="status() === t.id" (click)="setStatus(t.id)">
@@ -133,6 +167,9 @@
           <div class="field"><span>איפה להציג</span>
             <app-select label="פרסום" [options]="visibilityOptions" [value]="s.visibility" (valueChange)="publish($event)" />
           </div>
+          @if (s.visibility === 'Screen') {
+            <button type="button" class="b lg press btn" (click)="showNow()"><app-icon name="monitor" /> הצג עכשיו במסך</button>
+          }
         </div>
       } @else if (s.reviewerNote) {
         <p class="muted">הערה: {{ s.reviewerNote }}</p>
@@ -160,6 +197,8 @@
     </section>
   }
 </div>
+
+}
 
 @if (toast(); as t) {
   <p class="toast lg" [class.error]="t.error" role="status">{{ t.text }}</p>

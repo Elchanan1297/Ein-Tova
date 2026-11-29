@@ -24,6 +24,14 @@ export interface PointsFlags {
   currencyName: string;
   /** חלון מושהה (למשל שבת): אי אפשר להגיש */
   paused: boolean;
+  // שלב ב׳
+  rewardsEnabled?: boolean;
+  giftsEnabled?: boolean;
+  goalEnabled?: boolean;
+  flashEnabled?: boolean;
+  giftMin?: number;
+  giftMax?: number;
+  giftAllowAnonymous?: boolean;
 }
 
 /**
@@ -41,6 +49,10 @@ export class ConfigStore {
   readonly missionsEnabled = computed(() => this.config()?.points?.missionsEnabled === true);
   readonly currencyName = computed(() => this.config()?.points?.currencyName || 'נקודות טובות');
   readonly pointsPaused = computed(() => this.config()?.points?.paused === true);
+  readonly rewardsEnabled = computed(() => this.config()?.points?.rewardsEnabled === true);
+  readonly giftsEnabled = computed(() => this.config()?.points?.giftsEnabled === true);
+  readonly goalEnabled = computed(() => this.config()?.points?.goalEnabled === true);
+  readonly flashEnabled = computed(() => this.config()?.points?.flashEnabled === true);
 
   /** ההגדרות אחרי שנטענו (לשומרי ניווט). null אם הטעינה נכשלה */
   async ready(): Promise<PublicConfig | null> {

@@ -41,6 +41,7 @@ public static class BusinessRegistration
         services.AddScoped<DashboardRepository>();
         services.AddScoped<AiRepository>();
         services.AddScoped<PointsRepository>();
+        services.AddScoped<EngagementRepository>();
         return services;
     }
 
@@ -87,6 +88,11 @@ public static class BusinessRegistration
         services.AddScoped<IPointsAdminService, PointsAdminService>();
         services.AddScoped<IPointsAutoService, PointsAutoService>();
         services.AddHostedService<PointsAutoSync>();
+        // שלב ב׳: חנות, מתנות, יעד (אבני דרך נבדקות ב־GoalPulse, לכל היותר כל 2 שניות), בזק ומסך
+        services.AddSingleton<GoalSignal>();
+        services.AddHostedService<GoalPulse>();
+        services.AddScoped<IEngagementService, EngagementService>();
+        services.AddScoped<IEngagementAdminService, EngagementAdminService>();
         return services;
     }
 }

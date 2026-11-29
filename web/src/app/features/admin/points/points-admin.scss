@@ -80,3 +80,5 @@
 
 .bc { display: grid; gap: 10px; .btn { justify-self: start; } }
 .danger-zone { border-color: rgba(244, 164, 147, 0.35); p { margin: 0 0 10px; } }
+
+.control.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

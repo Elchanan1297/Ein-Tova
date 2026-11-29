@@ -1,7 +1,10 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AppNotification, Mission, MissionDetail, MySubmission, SubmitResult, Txn, Wallet } from './points-models';
+import {
+  AppNotification, GiftReceived, GiftRecipient, GiftSent, Goal, Mission, MissionDetail, MyRedemption, MySubmission, Reward,
+  SubmitResult, Txn, Wallet,
+} from './points-models';
 
 /** תוכן הגשה מהטופס. הקובץ כבר מוקטן בלקוח (תמונה) או מוקלט (שמע) */
 export interface SubmissionPayload {
@@ -59,6 +62,42 @@ export class PointsApi {
 
   cancel(submissionId: number): Promise<SubmitResult> {
     return firstValueFrom(this.http.post<SubmitResult>(`/api/submissions/${submissionId}/cancel`, null));
+  }
+
+  // ---------- שלב ב׳ ----------
+  rewards(): Promise<Reward[]> {
+    return firstValueFrom(this.http.get<Reward[]>('/api/rewards'));
+  }
+
+  myRedemptions(): Promise<MyRedemption[]> {
+    return firstValueFrom(this.http.get<MyRedemption[]>('/api/rewards/mine'));
+  }
+
+  /** key: מפתח קבוע לקנייה (לחיצה כפולה / ניסיון חוזר = קנייה אחת) */
+  redeem(rewardId: number, key: string): Promise<{ status: string; redemptionStatus: string; price: number }> {
+    return firstValueFrom(
+      this.http.post<{ status: string; redemptionStatus: string; price: number }>(`/api/rewards/${rewardId}/redeem`, null, {
+        headers: new HttpHeaders({ 'Idempotency-Key': key }),
+      }),
+    );
+  }
+
+  giftRecipients(): Promise<GiftRecipient[]> {
+    return firstValueFrom(this.http.get<GiftRecipient[]>('/api/gifts/recipients'));
+  }
+
+  myGifts(): Promise<{ received: GiftReceived[]; sent: GiftSent[] }> {
+    return firstValueFrom(this.http.get<{ received: GiftReceived[]; sent: GiftSent[] }>('/api/gifts/mine'));
+  }
+
+  sendGift(body: { toGuestId: number; amount: number; message: string | null; anonymous: boolean }, key: string): Promise<{ status: string; messageStatus: string }> {
+    return firstValueFrom(
+      this.http.post<{ status: string; messageStatus: string }>('/api/gifts', body, { headers: new HttpHeaders({ 'Idempotency-Key': key }) }),
+    );
+  }
+
+  goal(): Promise<Goal> {
+    return firstValueFrom(this.http.get<Goal>('/api/goal'));
   }
 }
 

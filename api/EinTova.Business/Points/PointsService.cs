@@ -25,7 +25,7 @@ public interface IPointsService
     Task<(Stream Stream, string ContentType)?> OpenMediaAsync(int submissionId, long exp, string? sig);
 }
 
-internal sealed class PointsService(PointsRepository repo, SubmissionFiles files, IPointsNotifier notifier, ILogger<PointsService> log) : IPointsService
+internal sealed class PointsService(PointsRepository repo, SubmissionFiles files, IPointsNotifier notifier, GoalSignal goal, ILogger<PointsService> log) : IPointsService
 {
     public Task<dynamic> WalletAsync(int guestId) => repo.GetWalletAsync(guestId);
 
@@ -55,7 +55,10 @@ internal sealed class PointsService(PointsRepository repo, SubmissionFiles files
         if ((bool)res.Duplicate) await DropAsync(media); // ניסיון חוזר: ההגשה כבר נשמרה עם הקובץ הראשון
         await notifier.AdminsAsync(PointsEvents.QueueChanged);
         if ((string)res.SubmissionStatus == "Approved")
+        {
             await notifier.GuestAsync(guestId, PointsEvents.WalletChanged, PointsEvents.SubmissionChanged, PointsEvents.Notification);
+            goal.Touch();
+        }
         return res;
     }
 

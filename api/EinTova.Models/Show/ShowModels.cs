@@ -5,7 +5,9 @@ public record SceneRequest(string Scene);
 public static class Scenes
 {
     public const string Welcome = "welcome", Leaderboard = "leaderboard", Greetings = "greetings", Winner = "winner", Quiz = "quiz", Stats = "stats", Opening = "opening";
-    public static readonly string[] All = { Welcome, Leaderboard, Greetings, Winner, Quiz, Stats, Opening };
+    /// <summary>נקודות, שלב ב׳: מד היעד, וקיר התוכן שאושר ופורסם למסך</summary>
+    public const string Goal = "goal", Wall = "wall";
+    public static readonly string[] All = { Welcome, Leaderboard, Greetings, Winner, Quiz, Stats, Opening, Goal, Wall };
 }
 
 /// <summary>שאלה בחידון של המצגת, עם התשובות והנכונה (רק בשרת; המסך מקבל את הנכונה רק בחשיפה)</summary>

@@ -1,0 +1,106 @@
+<section class="card lg">
+  <div class="head">
+    <h2>תגמולים בחנות</h2>
+    <button type="button" class="b lg gs press btn" (click)="edit(null)"><app-icon name="plus" /> תגמול חדש</button>
+  </div>
+  @if (rewards() === null) {
+    <app-eye-loader [size]="32" label="טוען" />
+  } @else if (rewards()!.length === 0) {
+    <p class="muted">עוד אין תגמולים.</p>
+  } @else {
+    <ul class="list rewards">
+      @for (r of rewards(); track r.rewardId) {
+        <li class="row card lg" [class.off]="!r.isActive">
+          @if (r.imageUrl) { <img [src]="r.imageUrl" alt="" /> }
+          <div class="main">
+            <strong>{{ r.name }}</strong>
+            <div class="meta">
+              <span class="chip gold">{{ r.price }} נק׳</span>
+              <span class="chip">{{ r.stock === null ? 'בלי הגבלת מלאי' : 'מלאי ' + r.stock }}</span>
+              @if (r.requiresApproval) { <span class="chip">באישור</span> }
+              @if (r.isSecret) { <span class="chip"><app-icon name="lock" /> סודי</span> }
+              <span class="chip" [class.ok]="r.isActive" [class.off]="!r.isActive">{{ r.isActive ? 'פעיל' : 'מושהה' }}</span>
+            </div>
+            <small class="muted">{{ r.redeemed }} מומשו · {{ r.pending }} מחכים</small>
+          </div>
+          <div class="tools">
+            <button type="button" class="b btn" (click)="edit(r)" aria-label="עריכה"><app-icon name="pencil" /></button>
+            <button type="button" class="b btn danger" (click)="remove(r)" aria-label="מחיקה"><app-icon name="trash" /></button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="card lg">
+  <h2>מימושים</h2>
+  <div class="filters" role="group" aria-label="סינון">
+    <button type="button" class="b" [attr.aria-pressed]="filter() === 'Pending'" (click)="filter.set('Pending')">מחכים לאישור ({{ counts()['Pending'] ?? 0 }})</button>
+    <button type="button" class="b" [attr.aria-pressed]="filter() === 'Approved'" (click)="filter.set('Approved')">לאספקה ({{ counts()['Approved'] ?? 0 }})</button>
+    <button type="button" class="b" [attr.aria-pressed]="filter() === 'Delivered'" (click)="filter.set('Delivered')">נמסרו</button>
+    <button type="button" class="b" [attr.aria-pressed]="filter() === 'Rejected'" (click)="filter.set('Rejected')">נדחו</button>
+  </div>
+  @if (redemptions() === null) {
+    <app-eye-loader [size]="32" label="טוען" />
+  } @else {
+    <ul class="list">
+      @for (r of shown(); track r.redemptionId) {
+        <li class="row">
+          <div class="main">
+            <strong>{{ r.guestName }} <small class="muted">· {{ r.familyName }}</small> @if (r.isTest) { <span class="chip warn">בדיקה</span> }</strong>
+            <span>{{ r.rewardName }} · {{ r.price }} נק׳ · <small class="muted">{{ r.createdAt + 'Z' | date: 'd/M HH:mm' }}</small></span>
+            <small class="muted">{{ statusText[r.status] }} @if (r.adminName) { · {{ r.adminName }} } @if (r.note) { · {{ r.note }} }</small>
+          </div>
+          @if (r.status === 'Pending' || r.status === 'Approved') {
+            <div class="tools">
+              <input class="note-in" type="text" maxlength="300" placeholder="הערה למשתתף (לא חובה)" [value]="notes()[r.redemptionId] ?? ''"
+                (input)="setNote(r.redemptionId, $any($event.target).value)" />
+              @if (r.status === 'Pending') {
+                <button type="button" class="b lg gs press btn" (click)="decide(r, 'approve')"><app-icon name="check" /> אישור</button>
+              } @else {
+                <button type="button" class="b lg gs press btn" (click)="decide(r, 'deliver')"><app-icon name="check" /> נמסר</button>
+              }
+              <button type="button" class="b btn danger" (click)="decide(r, 'reject')">{{ r.status === 'Pending' ? 'דחייה' : 'ביטול והחזר' }}</button>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="muted">אין פריטים.</li>
+      }
+    </ul>
+  }
+</section>
+
+<dialog #dialog class="sheet" aria-labelledby="rw-title">
+  <header>
+    <h2 id="rw-title">{{ form().rewardId ? 'עריכת תגמול' : 'תגמול חדש' }}</h2>
+    <button type="button" class="b x" aria-label="סגירה" (click)="dialog.close()"><app-icon name="x" /></button>
+  </header>
+  <form (submit)="$event.preventDefault(); save()">
+    <label>שם <input type="text" maxlength="120" [value]="form().name" (input)="patch('name', $any($event.target).value)" /></label>
+    <label>תיאור <textarea rows="3" maxlength="1000" [value]="form().description" (input)="patch('description', $any($event.target).value)"></textarea></label>
+    <label>תמונה <small>כתובת /media/... (העלאה בדף התוכן)</small>
+      <input type="url" dir="ltr" [value]="form().imageUrl" (input)="patch('imageUrl', $any($event.target).value)" />
+    </label>
+    <div class="grid2">
+      <label>מחיר <input type="number" min="1" [value]="form().price" (input)="patch('price', +$any($event.target).value)" /></label>
+      <label>מלאי <small>ריק = בלי הגבלה</small> <input type="number" min="0" [value]="form().stock" (input)="patch('stock', $any($event.target).value)" /></label>
+      <label>מגבלה למשתתף <small>ריק = בלי</small> <input type="number" min="1" [value]="form().maxPerParticipant" (input)="patch('maxPerParticipant', $any($event.target).value)" /></label>
+      <label>סדר <input type="number" [value]="form().sortOrder" (input)="patch('sortOrder', +$any($event.target).value)" /></label>
+      <label>זמין מ־ <small>ריק = מיד</small> <input type="datetime-local" [value]="form().availableFrom" (input)="patch('availableFrom', $any($event.target).value)" /></label>
+      <label>זמין עד <small>ריק = בלי סוף</small> <input type="datetime-local" [value]="form().availableTo" (input)="patch('availableTo', $any($event.target).value)" /></label>
+    </div>
+    <label class="check"><input type="checkbox" [checked]="form().requiresApproval" (change)="patch('requiresApproval', $any($event.target).checked)" /> דורש אישור (הנקודות נשמרות עד שמאשרים)</label>
+    <label class="check"><input type="checkbox" [checked]="form().isSecret" (change)="patch('isSecret', $any($event.target).checked)" /> סודי (לא מופיע לפני "זמין מ־")</label>
+    <label class="check"><input type="checkbox" [checked]="form().isActive" (change)="patch('isActive', $any($event.target).checked)" /> פעיל</label>
+    <div class="buttons">
+      <button type="button" class="b btn" (click)="dialog.close()">ביטול</button>
+      <button type="submit" class="b lg gs press btn" [disabled]="busy() || !form().name.trim()">שמירה</button>
+    </div>
+  </form>
+</dialog>
+
+@if (toast(); as t) {
+  <p class="toast lg" [class.error]="t.error" role="status">{{ t.text }}</p>
+}

@@ -10,13 +10,14 @@ import { Coin } from '../../shared/ui/coin/coin';
 import { CountUp } from '../../shared/ui/count-up/count-up';
 import { EyeLoader } from '../../shared/ui/eye-loader/eye-loader';
 import { Icon } from '../../shared/ui/icon/icon';
+import { GoalMeter } from './ui/goal-meter';
 
 type Tab = 'activity' | 'submissions';
 
 /** הארנק: יתרה בולטת, מה נצבר ומה בבדיקה, כמה משימות מחכות, והיסטוריה (תנועות / הגשות) */
 @Component({
   selector: 'app-wallet-page',
-  imports: [RouterLink, DatePipe, Coin, CountUp, EyeLoader, Icon],
+  imports: [RouterLink, DatePipe, Coin, CountUp, EyeLoader, Icon, GoalMeter],
   templateUrl: './wallet-page.html',
   styleUrl: './wallet-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

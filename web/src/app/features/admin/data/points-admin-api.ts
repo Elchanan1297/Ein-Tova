@@ -12,7 +12,7 @@ export interface AdminMission {
   icon: string | null;
   imageUrl: string | null;
   points: number;
-  kind: 'Manual' | 'Auto';
+  kind: 'Manual' | 'Auto' | 'Flash';
   inputType: InputType;
   requiresApproval: boolean;
   autoEvent: 'GameStarted' | 'GameFinished' | null;
@@ -38,7 +38,7 @@ export interface MissionSave {
   description: string | null;
   icon: string | null;
   points: number;
-  kind: 'Manual' | 'Auto';
+  kind: 'Manual' | 'Auto' | 'Flash';
   inputType: InputType;
   requiresApproval: boolean;
   autoEvent: string | null;
@@ -142,6 +142,59 @@ export interface PointsDashboard {
     approved: number;
   };
   recent: { kind: 'Txn' | 'Submission'; at: string; guestName: string; text: string | null; amount: number | null; detail: string; isTest: boolean }[];
+}
+
+// ---------- שלב ב׳ ----------
+export interface AdminReward {
+  rewardId: number;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  price: number;
+  stock: number | null;
+  maxPerParticipant: number | null;
+  availableFrom: string | null;
+  availableTo: string | null;
+  requiresApproval: boolean;
+  isActive: boolean;
+  isSecret: boolean;
+  sortOrder: number;
+  redeemed: number;
+  pending: number;
+}
+
+export interface AdminRedemption {
+  redemptionId: number;
+  rewardId: number;
+  rewardName: string;
+  guestId: number;
+  guestName: string;
+  familyName: string;
+  isTest: boolean;
+  price: number;
+  status: 'Pending' | 'Approved' | 'Delivered' | 'Rejected';
+  note: string | null;
+  adminName: string | null;
+  createdAt: string;
+}
+
+export interface GiftMessage {
+  transferId: number;
+  amount: number;
+  message: string;
+  messageStatus: 'Pending' | 'Approved' | 'Hidden';
+  isAnonymous: boolean;
+  createdAt: string;
+  fromName: string;
+  toName: string;
+  isTest: boolean;
+}
+
+export interface AdminGoal {
+  enabled: boolean;
+  target: number;
+  progress: number;
+  milestones: { milestoneId: number; threshold: number; title: string; message: string | null; reachedAt: string | null }[];
 }
 
 /** תשובת פעולה: Status מהפרוצדורה. שגיאה חוזרת כ־400 עם אותו מבנה */
@@ -258,6 +311,54 @@ export class PointsAdminApi {
     return firstValueFrom(this.http.post<{ status: string; sent: number }>('/api/admin/broadcast', { title, body, link }));
   }
 
+  // ---------- שלב ב׳ ----------
+  rewards(): Promise<AdminReward[]> {
+    return firstValueFrom(this.http.get<AdminReward[]>('/api/admin/rewards'));
+  }
+
+  saveReward(r: Record<string, unknown>): Promise<ActionResult> {
+    const id = r['rewardId'] as number | null;
+    return firstValueFrom(id ? this.http.put<ActionResult>(`/api/admin/rewards/${id}`, r) : this.http.post<ActionResult>('/api/admin/rewards', r));
+  }
+
+  deleteReward(id: number): Promise<ActionResult> {
+    return firstValueFrom(this.http.delete<ActionResult>(`/api/admin/rewards/${id}`));
+  }
+
+  redemptions(status?: string): Promise<{ items: AdminRedemption[]; counts: { status: string; count: number }[] }> {
+    const q = status ? `?status=${status}` : '';
+    return firstValueFrom(this.http.get<{ items: AdminRedemption[]; counts: { status: string; count: number }[] }>(`/api/admin/redemptions${q}`));
+  }
+
+  redemptionDecide(id: number, decision: 'approve' | 'reject' | 'deliver', note?: string | null): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>(`/api/admin/redemptions/${id}/${decision}`, { note: note ?? null }));
+  }
+
+  giftMessages(status = 'Pending'): Promise<{ items: GiftMessage[]; pending: number }> {
+    return firstValueFrom(this.http.get<{ items: GiftMessage[]; pending: number }>(`/api/admin/gift-messages?status=${status}`));
+  }
+
+  giftMessageDecide(id: number, approve: boolean): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>(`/api/admin/gift-messages/${id}/${approve ? 'approve' : 'hide'}`, null));
+  }
+
+  goal(): Promise<AdminGoal> {
+    return firstValueFrom(this.http.get<AdminGoal>('/api/admin/goal'));
+  }
+
+  saveGoal(body: { target: number; milestones: { threshold: number; title: string; message: string | null }[] }): Promise<ActionResult> {
+    return firstValueFrom(this.http.put<ActionResult>('/api/admin/goal', body));
+  }
+
+  launchFlash(missionId: number, minutes: number): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>(`/api/admin/missions/${missionId}/flash`, { minutes }));
+  }
+
+  /** "הצג עכשיו" במסך באולם */
+  showOnScreen(submissionId: number): Promise<unknown> {
+    return firstValueFrom(this.http.post('/api/admin/show/wall', { submissionId }));
+  }
+
   settings(): Promise<Record<string, string | null>> {
     return firstValueFrom(this.http.get<Record<string, string | null>>('/api/admin/points/settings'));
   }
@@ -281,4 +382,5 @@ export const ADMIN_ERRORS: Record<string, string> = {
   NotReversible: 'את התנועה הזאת אי אפשר לבטל.',
   Used: 'יש למשימה הגשות או נקודות. אפשר להשהות אותה במקום למחוק.',
   BadValue: 'אחד הערכים לא תקין.',
+  BadState: 'הפריט כבר במצב אחר. טענו מחדש.',
 };

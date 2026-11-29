@@ -61,8 +61,9 @@ export class MissionEditor {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly inputOptions = INPUT_OPTIONS;
-  protected readonly kindOptions: SelectOption<'Manual' | 'Auto'>[] = [
+  protected readonly kindOptions: SelectOption<'Manual' | 'Auto' | 'Flash'>[] = [
     { value: 'Manual', label: 'המשתתף שולח', icon: 'pencil' },
+    { value: 'Flash', label: 'משימת בזק (עם ספירה לאחור)', icon: 'sparkles' },
     { value: 'Auto', label: 'אוטומטית מהמשחק', icon: 'gift' },
   ];
   protected readonly eventOptions: SelectOption<string>[] = [
@@ -75,7 +76,7 @@ export class MissionEditor {
   protected readonly description = signal('');
   protected readonly icon = signal<string>('sparkles');
   protected readonly points = signal(50);
-  protected readonly kind = signal<'Manual' | 'Auto'>('Manual');
+  protected readonly kind = signal<'Manual' | 'Auto' | 'Flash'>('Manual');
   protected readonly inputType = signal<InputType>('LongText');
   protected readonly requiresApproval = signal(true);
   protected readonly autoEvent = signal('GameFinished');
@@ -97,7 +98,7 @@ export class MissionEditor {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly free = computed(() => this.kind() === 'Manual' && FREE.includes(this.inputType()));
+  protected readonly free = computed(() => this.kind() !== 'Auto' && FREE.includes(this.inputType()));
   protected readonly effective = computed(() => Math.round(this.points() * this.multiplier()));
   protected readonly filteredGuests = computed(() => {
     const q = this.guestFilter().trim();

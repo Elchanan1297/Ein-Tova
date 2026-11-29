@@ -10,4 +10,6 @@ public interface IShowNotifier
     Task StateAsync(object snapshot, CancellationToken ct = default);
     Task LeaderboardAsync(LeaderboardData board, CancellationToken ct = default);
     Task PhotoPublishedAsync(IReadOnlyList<Guid> publicIds, CancellationToken ct = default);
+    /// <summary>נקודות (שלב ב׳): type = goal | milestone | wall | flash. המסך מושך מחדש, ובאבן דרך מציג חגיגה</summary>
+    Task PointsAsync(string type, object? payload = null, CancellationToken ct = default);
 }

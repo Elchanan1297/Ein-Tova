@@ -21,7 +21,10 @@
       </div>
     </div>
 
-    @if (kind() === 'Manual') {
+    @if (kind() === 'Flash') {
+      <p class="muted"><app-icon name="sparkles" /> משימת בזק נפתחת רק מהכפתור "הפעלת בזק" ברשימה, לכמה דקות. כדאי להוסיף מכפיל (למשל 2).</p>
+    }
+    @if (kind() !== 'Auto') {
       <div class="field"><span>מה שולחים</span>
         <app-select label="סוג קלט" [options]="inputOptions" [(value)]="inputType" />
       </div>
@@ -71,7 +74,7 @@
       </label>
     </div>
 
-    @if (kind() === 'Manual') {
+    @if (kind() !== 'Auto') {
       <div class="row">
         <label>כמה פעמים לכל משתתף
           <input type="number" min="1" max="100" [value]="maxPer()" (input)="maxPer.set(+$any($event.target).value)" />

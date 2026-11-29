@@ -44,6 +44,7 @@ const INPUT_LABEL: Record<string, string> = {
                 <span class="chip gold">{{ pts(m) }} נק׳</span>
                 <span class="chip">{{ inputLabel[m.inputType] }}</span>
                 @if (m.kind === 'Auto') { <span class="chip">{{ m.autoEvent === 'GameStarted' ? 'התחיל לשחק' : 'סיים את המשחק' }}</span> }
+                @if (m.kind === 'Flash') { <span class="chip gold"><app-icon name="sparkles" /> בזק</span> }
                 @if (m.requiresApproval) { <span class="chip">דורש אישור</span> }
                 @if (m.isSecret) { <span class="chip"><app-icon name="lock" /> סודית</span> }
                 @if (m.assignmentsJson) { <span class="chip"><app-icon name="users" /> קהל נבחר</span> }
@@ -56,6 +57,15 @@ const INPUT_LABEL: Record<string, string> = {
               </small>
             </div>
             <div class="tools">
+              @if (m.kind === 'Flash') {
+                @if (flashFor() === m.missionId) {
+                  <input class="mins" type="number" min="1" max="240" aria-label="דקות" [value]="flashMinutes()" (input)="flashMinutes.set(+$any($event.target).value)" />
+                  <button type="button" class="b lg gs press btn" (click)="launch(m)">הפעלה ל־{{ flashMinutes() }} דק׳</button>
+                  <button type="button" class="b btn" (click)="flashFor.set(null)">ביטול</button>
+                } @else {
+                  <button type="button" class="b lg gs press btn" (click)="flashFor.set(m.missionId)"><app-icon name="sparkles" /> הפעלת בזק</button>
+                }
+              }
               <button type="button" class="b btn" (click)="toggle(m)">{{ m.isActive ? 'השהיה' : 'הפעלה' }}</button>
               <button type="button" class="b btn" (click)="edit(m)" aria-label="עריכה"><app-icon name="pencil" /></button>
               <button type="button" class="b btn" (click)="duplicate(m)" aria-label="שכפול"><app-icon name="copy" /></button>
@@ -91,6 +101,8 @@ const INPUT_LABEL: Record<string, string> = {
     .meta { display: flex; flex-wrap: wrap; gap: 6px; }
     .tools { display: flex; flex-wrap: wrap; gap: 4px; }
     .tools .btn { min-height: 38px; padding: 6px 12px; background: rgba(255, 255, 255, 0.06); }
+    .tools .btn.gs { background-color: transparent; }
+    .mins { width: 80px; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -104,6 +116,8 @@ export default class MissionsAdmin {
   protected readonly editing = signal<{ mission: AdminMission | null } | null>(null);
   protected readonly confirmDelete = signal<number | null>(null);
   protected readonly toast = signal<{ text: string; error: boolean } | null>(null);
+  protected readonly flashFor = signal<number | null>(null);
+  protected readonly flashMinutes = signal(10);
   protected readonly inputLabel = INPUT_LABEL;
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -134,6 +148,14 @@ export default class MissionsAdmin {
 
   protected async toggle(m: AdminMission): Promise<void> {
     await this.run(() => this.api.setMissionActive(m.missionId, !m.isActive), m.isActive ? 'הושהתה' : 'הופעלה');
+  }
+
+  /** משימת בזק: נפתחת עכשיו לכמה דקות, וכולם מקבלים התראה */
+  protected async launch(m: AdminMission): Promise<void> {
+    const minutes = Math.round(Number(this.flashMinutes()));
+    if (!(minutes >= 1 && minutes <= 240)) return this.flash('דקות: בין 1 ל־240', true);
+    this.flashFor.set(null);
+    await this.run(() => this.api.launchFlash(m.missionId, minutes), `הבזק פתוחה ל־${minutes} דקות`);
   }
 
   protected async duplicate(m: AdminMission): Promise<void> {

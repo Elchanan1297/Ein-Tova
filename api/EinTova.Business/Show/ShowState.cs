@@ -13,6 +13,9 @@ public sealed class ShowState
     int? greetingId;
     bool paused;
     int cue, greetingCue;
+    // קיר התוכן: הגשה שנבחרה ("הצג עכשיו"), וה־cue של הבחירה
+    int? wallItemId;
+    int wallCue;
 
     /// <summary>פעולות החידון (שלט, מקלדת, טיימר אוטומטי) אחת בכל פעם</summary>
     public SemaphoreSlim QuizGate { get; } = new(1, 1);
@@ -22,7 +25,13 @@ public sealed class ShowState
 
     public void Set(string newScene, object? newWinner)
     {
-        lock (gate) { scene = newScene; winner = newWinner; greetingId = null; paused = false; cue++; changedAt = DateTime.UtcNow; }
+        lock (gate) { scene = newScene; winner = newWinner; greetingId = null; wallItemId = null; paused = false; cue++; changedAt = DateTime.UtcNow; }
+    }
+
+    /// <summary>קיר התוכן, עם הגשה מסוימת קודם (null = מהחדשה)</summary>
+    public void SetWall(int? submissionId)
+    {
+        lock (gate) { scene = "wall"; winner = null; greetingId = null; wallItemId = submissionId; paused = false; wallCue = ++cue; changedAt = DateTime.UtcNow; }
     }
 
     /// <summary>ברכה מסוימת על המסך (null = מהראשונה), מתחילה לנגן</summary>
@@ -61,7 +70,7 @@ public sealed class ShowState
 
     public object Snapshot()
     {
-        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload(), greetingId, greetingCue, paused, cue };
+        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload(), greetingId, greetingCue, paused, cue, wallItemId, wallCue };
     }
 
     public int ConnectedScreens => Volatile.Read(ref screens);

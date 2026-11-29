@@ -120,4 +120,26 @@ internal static class StoredProcedures
     public const string AdminBroadcast = "usp_AdminBroadcast";
     public const string AdminGetPointsSettings = "usp_AdminGetPointsSettings";
     public const string AdminSavePointsSettings = "usp_AdminSavePointsSettings";
+
+    // נקודות, שלב ב׳ (024)
+    public const string GetRewards = "usp_GetRewards";
+    public const string GetMyRedemptions = "usp_GetMyRedemptions";
+    public const string RedeemReward = "usp_RedeemReward";
+    public const string GiftRecipients = "usp_GiftRecipients";
+    public const string SendGift = "usp_SendGift";
+    public const string GetMyGifts = "usp_GetMyGifts";
+    public const string GetGoal = "usp_GetGoal";
+    public const string GoalCheckMilestones = "usp_GoalCheckMilestones";
+    public const string GetActiveFlash = "usp_GetActiveFlash";
+    public const string GetScreenWall = "usp_GetScreenWall";
+    public const string AdminListRewards = "usp_AdminListRewards";
+    public const string AdminSaveReward = "usp_AdminSaveReward";
+    public const string AdminDeleteReward = "usp_AdminDeleteReward";
+    public const string AdminListRedemptions = "usp_AdminListRedemptions";
+    public const string AdminRedemptionDecide = "usp_AdminRedemptionDecide";
+    public const string AdminGiftMessages = "usp_AdminGiftMessages";
+    public const string AdminGiftMessageDecide = "usp_AdminGiftMessageDecide";
+    public const string AdminGetGoal = "usp_AdminGetGoal";
+    public const string AdminSaveGoal = "usp_AdminSaveGoal";
+    public const string AdminLaunchFlash = "usp_AdminLaunchFlash";
 }

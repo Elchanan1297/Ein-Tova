@@ -29,6 +29,8 @@ public interface IShowService
     Task<object> ShowGreetingAsync(int? greetingId);
     /// <summary>play / pause / restart לקריינות או לסרטון. null = פעולה לא מוכרת</summary>
     Task<object?> MediaAsync(string action);
+    /// <summary>קיר התוכן על המסך, עם הגשה מסוימת קודם ("הצג עכשיו"). null = מהחדשה</summary>
+    Task<object> ShowWallAsync(int? submissionId);
     Task<ShowOpening> GetOpeningAsync();
     Task<SaveResult> SaveOpeningAsync(ShowOpeningRequest req);
 
@@ -71,6 +73,13 @@ internal sealed class ShowService(ShowState state, ILeaderboardService leaderboa
     public async Task<object> ShowGreetingAsync(int? greetingId)
     {
         state.SetGreeting(greetingId);
+        await notifier.StateAsync(state.Snapshot());
+        return state.Snapshot();
+    }
+
+    public async Task<object> ShowWallAsync(int? submissionId)
+    {
+        state.SetWall(submissionId);
         await notifier.StateAsync(state.Snapshot());
         return state.Snapshot();
     }

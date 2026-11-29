@@ -24,6 +24,10 @@ export class PointsLive {
   readonly missions = signal(0);
   /** התראה חדשה */
   readonly notifications = signal(0);
+  /** מד היעד השתנה */
+  readonly goal = signal(0);
+  /** אבן דרך שהושגה עכשיו (לחגיגה קצרה). null אחרי שהוצגה */
+  readonly milestone = signal<{ title: string; threshold: number; message: string | null } | null>(null);
   readonly connected = signal(false);
 
   private hub: HubConnection | null = null;
@@ -43,6 +47,7 @@ export class PointsLive {
     this.wallet.update((n) => n + 1);
     this.missions.update((n) => n + 1);
     this.notifications.update((n) => n + 1);
+    this.goal.update((n) => n + 1);
   }
 
   private async start(): Promise<void> {
@@ -60,6 +65,12 @@ export class PointsLive {
       hub.on('walletChanged', () => this.wallet.update((n) => n + 1));
       hub.on('submissionChanged', () => this.wallet.update((n) => n + 1));
       hub.on('notification', () => this.notifications.update((n) => n + 1));
+      hub.on('goalChanged', () => this.goal.update((n) => n + 1));
+      hub.on('milestone', (m: { title: string; threshold: number; message: string | null }) => {
+        this.milestone.set(m);
+        this.goal.update((n) => n + 1);
+        this.notifications.update((n) => n + 1);
+      });
       hub.on('missionsChanged', () => {
         this.config.reload();
         this.missions.update((n) => n + 1);

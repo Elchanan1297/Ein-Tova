@@ -43,3 +43,19 @@
   button { padding: 2.2vh 5vw; border-radius: 99px; font-size: 3.4vh; font-weight: 700; }
   p { max-width: 60vw; margin: 0; text-align: center; font-size: 2vh; color: rgba(248, 243, 234, 0.75); }
 }
+
+/* אבן דרך: חגיגה אחת מעל כל סצנה (10 שניות) */
+.milestone {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 2vh; text-align: center;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(30, 34, 53, 0.98), rgba(23, 26, 42, 0.995));
+  animation: rise .8s cubic-bezier(.34,1.5,.5,1) both;
+  .ms-k { margin: 0; font-size: 3.4vh; letter-spacing: 0.12em; color: var(--color-gold); }
+  .ms-t { margin: 0; font: 900 11vh / 1.1 var(--font-display); color: var(--color-gold); }
+  .ms-m { margin: 0; max-width: 70vw; font-size: 4vh; color: var(--color-cream); }
+}
+.flash-bar {
+  position: fixed; z-index: 20; inset-inline: 0; bottom: 3vh; margin: 0 auto; width: fit-content; padding: 1.4vh 3vw; border-radius: 99px;
+  background: linear-gradient(135deg, rgba(242, 214, 152, 0.95), rgba(217, 182, 111, 0.92)); color: var(--color-midnight);
+  font-size: 3vh; font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) { .milestone { animation: none; } }

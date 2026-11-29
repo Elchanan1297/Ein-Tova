@@ -10,7 +10,7 @@ namespace EinTova.Api.Hubs;
 [Authorize(Policy = AuthPolicies.Admin)]
 public sealed class ShowHub(ShowState state, ILeaderboardService leaderboard) : Hub
 {
-    public const string State = "state", Leaderboard = "leaderboard", PhotoPublished = "photoPublished";
+    public const string State = "state", Leaderboard = "leaderboard", PhotoPublished = "photoPublished", Points = "points";
 
     public override async Task OnConnectedAsync()
     {

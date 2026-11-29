@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EinTova.Business.Show;
 using EinTova.DataAccess.Repositories;
 using EinTova.Models.Admin;
 using EinTova.Models.Points;
@@ -38,7 +39,8 @@ public interface IPointsAdminService
 }
 
 internal sealed class PointsAdminService(
-    PointsRepository repo, SubmissionFiles files, PointsGate gate, IPointsNotifier notifier, ILogger<PointsAdminService> log) : IPointsAdminService
+    PointsRepository repo, SubmissionFiles files, PointsGate gate, IPointsNotifier notifier, GoalSignal goal, IShowNotifier show,
+    ILogger<PointsAdminService> log) : IPointsAdminService
 {
     static readonly string[] Visibilities = ["Private", "Family", "Screen", "Album"];
 
@@ -78,6 +80,11 @@ internal sealed class PointsAdminService(
         {
             await notifier.GuestAsync((int)res.GuestId, PointsEvents.WalletChanged, PointsEvents.SubmissionChanged, PointsEvents.Notification);
             await notifier.AdminsAsync(PointsEvents.QueueChanged);
+            if (decision == "Approve")
+            {
+                goal.Touch();
+                if (Visibility(req.Visibility) == "Screen") await show.PointsAsync("wall");
+            }
         }
         return res;
     }
@@ -88,13 +95,19 @@ internal sealed class PointsAdminService(
         foreach (var gid in rows.Where(r => (string)r.Status == "OK").Select(r => (int)r.GuestId).Distinct())
             await notifier.GuestAsync(gid, PointsEvents.WalletChanged, PointsEvents.SubmissionChanged, PointsEvents.Notification);
         await notifier.AdminsAsync(PointsEvents.QueueChanged);
+        goal.Touch();
+        if (Visibility(req.Visibility) == "Screen") await show.PointsAsync("wall");
         return rows;
     }
 
     public async Task<dynamic> PublishAsync(int submissionId, PublishRequest req, string admin)
     {
         var res = await repo.AdminPublishAsync(submissionId, req.Visibility, req.PublishAt, admin);
-        if ((string)res.Status == "OK") await notifier.AdminsAsync(PointsEvents.QueueChanged);
+        if ((string)res.Status == "OK")
+        {
+            await notifier.AdminsAsync(PointsEvents.QueueChanged);
+            await show.PointsAsync("wall"); // נוסף למסך או הוסר ממנו
+        }
         return res;
     }
 
@@ -103,14 +116,22 @@ internal sealed class PointsAdminService(
         // מפתח מהלקוח (לחיצה כפולה / ניסיון חוזר = אותה תנועה). בלי מפתח: חדש
         var key = string.IsNullOrWhiteSpace(req.Key) || req.Key.Length > 80 ? Guid.NewGuid().ToString("N") : req.Key;
         var res = await repo.AdminGrantAsync(req.GuestId, req.Kind, req.Amount, req.Reason, admin, "admin:" + key);
-        if ((string)res.Status == "OK") await notifier.GuestAsync(req.GuestId, PointsEvents.WalletChanged, PointsEvents.Notification);
+        if ((string)res.Status == "OK")
+        {
+            await notifier.GuestAsync(req.GuestId, PointsEvents.WalletChanged, PointsEvents.Notification);
+            goal.Touch();
+        }
         return res;
     }
 
     public async Task<dynamic> ReverseAsync(ReverseRequest req, string admin)
     {
         var res = await repo.AdminReverseAsync(req.TxnId, req.Reason, admin);
-        if ((string)res.Status == "OK") await notifier.GuestAsync((int)res.GuestId, PointsEvents.WalletChanged);
+        if ((string)res.Status == "OK")
+        {
+            await notifier.GuestAsync((int)res.GuestId, PointsEvents.WalletChanged);
+            goal.Touch();
+        }
         return res;
     }
 

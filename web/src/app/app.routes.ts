@@ -39,6 +39,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/missions/missions-page'),
       },
       {
+        path: 'shop',
+        canActivate: [pointsGuard],
+        data: { feature: 'rewards' },
+        loadComponent: () => import('./features/shop/shop-page'),
+      },
+      {
+        path: 'gift',
+        canActivate: [pointsGuard],
+        data: { feature: 'gifts' },
+        loadComponent: () => import('./features/gift/gift-page'),
+      },
+      {
         path: 'missions/:id',
         canActivate: [pointsGuard],
         data: { feature: 'missions' },

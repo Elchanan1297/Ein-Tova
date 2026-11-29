@@ -14,6 +14,8 @@ const SCENES: { scene: Exclude<Scene, 'winner'>; label: string; icon: IconName }
   { scene: 'leaderboard', label: 'לוח תוצאות', icon: 'trophy' },
   { scene: 'greetings', label: 'ברכות', icon: 'play' },
   { scene: 'stats', label: 'סטטיסטיקות', icon: 'sparkles' },
+  { scene: 'goal', label: 'יעד משפחתי', icon: 'coin' },
+  { scene: 'wall', label: 'קיר ברכות', icon: 'heart' },
 ];
 
 /** שלט למצגת: מה מוצג עכשיו במסך הגדול, והכרזת זוכה. עובד גם מהטלפון. */

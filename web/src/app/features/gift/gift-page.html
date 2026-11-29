@@ -1,0 +1,102 @@
+<header class="head rise">
+  <h1>לתת במתנה</h1>
+  <p class="bal"><app-coin /> <b>{{ available() }}</b> {{ config.currencyName() }} פנויות</p>
+</header>
+
+@if (sentTo(); as s) {
+  <div class="done lg rise" role="status">
+    <app-coin [shine]="true" />
+    <p><strong>{{ s.amount }} נקודות נשלחו ל{{ s.name }}.</strong> {{ s.pending ? 'ההקדשה תגיע אחרי שנעבור עליה.' : '' }}</p>
+    <button type="button" class="b x" aria-label="סגירה" (click)="sentTo.set(null)"><app-icon name="x" /></button>
+  </div>
+}
+
+<section class="form lg rise" style="--d: 0.06s">
+  @if (!confirming()) {
+    <!-- 1. למי -->
+    @if (to(); as t) {
+      <div class="picked">
+        <span><small>למי</small><strong>{{ t.fullName }}</strong> <small>{{ t.familyName }}</small></span>
+        <button type="button" class="b chip" (click)="to.set(null)">להחליף</button>
+      </div>
+    } @else {
+      <label class="lbl" for="g-q">למי לתת?</label>
+      <input id="g-q" type="search" placeholder="הקלידו שם" autocomplete="off" [value]="query()" (input)="query.set($any($event.target).value)" />
+      @if (recipients() === null) {
+        <app-eye-loader [size]="28" label="טוען" />
+      } @else if (query().trim() && matches().length === 0) {
+        <p class="muted">לא מצאנו. נסו חלק מהשם.</p>
+      }
+      <ul class="results">
+        @for (r of matches(); track r.guestId) {
+          <li><button type="button" class="b res" (click)="pick(r)"><strong>{{ r.fullName }}</strong> <small>{{ r.familyName }}</small></button></li>
+        }
+      </ul>
+    }
+
+    <!-- 2. כמה -->
+    @if (to()) {
+      <span class="lbl">כמה?</span>
+      <div class="quick">
+        @for (n of quick(); track n) {
+          <button type="button" class="b chip" [class.on]="amount() === n" (click)="amount.set(n)">{{ n }}</button>
+        }
+      </div>
+      <input type="number" inputmode="numeric" [min]="min()" [max]="max()" [value]="amount() || ''" placeholder="סכום אחר"
+        (input)="amount.set(+$any($event.target).value || 0)" />
+      <small class="muted">בין {{ min() }} ל־{{ max() }}</small>
+      @if (amount() > available()) { <p class="err">אין מספיק נקודות פנויות.</p> }
+
+      <!-- 3. הקדשה (לא חובה) -->
+      <label class="lbl" for="g-msg">הקדשה <small>(לא חובה)</small></label>
+      <div class="quick">
+        @for (t of templates; track t) {
+          <button type="button" class="b chip" (click)="message.set(t)">{{ t }}</button>
+        }
+      </div>
+      <textarea id="g-msg" rows="3" maxlength="300" [value]="message()" (input)="message.set($any($event.target).value)"></textarea>
+      @if (allowAnonymous()) {
+        <label class="check"><input type="checkbox" [checked]="anonymous()" (change)="anonymous.set($any($event.target).checked)" /> בלי השם שלי</label>
+      }
+      <button type="button" class="b lg gs press main" [disabled]="!valid()" (click)="review()">המשך</button>
+    }
+  } @else if (to(); as t) {
+    <h2>לשלוח {{ amount() }} נקודות ל{{ t.fullName }}?</h2>
+    @if (message().trim()) { <p class="quote">"{{ message().trim() }}"</p> }
+    <p class="muted">הנקודות עוברות מיד. אי אפשר לבטל אחרי השליחה.</p>
+    @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+    <button type="button" class="b lg gs press main" [disabled]="busy()" (click)="send()">
+      @if (busy()) { <app-eye-loader [size]="22" label="שולח" /> } @else { כן, לשלוח }
+    </button>
+    <button type="button" class="b lg press main" (click)="confirming.set(false)">חזרה</button>
+  }
+</section>
+
+@if (received().length || sent().length) {
+  <section class="hist lg rise" style="--d: 0.1s" aria-labelledby="gh-title">
+    <h2 id="gh-title">מתנות</h2>
+    <ul>
+      @for (g of received(); track g.transferId) {
+        <li>
+          <span class="what">
+            <strong>{{ g.fromName ? 'מ' + g.fromName : 'ממישהו מהמשפחה' }}</strong>
+            @if (g.message) { <span class="quote">"{{ g.message }}"</span> }
+            @else if (g.messagePending) { <small>יש הקדשה, היא תופיע בקרוב</small> }
+            <small>{{ g.createdAt + 'Z' | date: 'd/M HH:mm' }}</small>
+          </span>
+          <b class="amt">+{{ g.amount }}</b>
+        </li>
+      }
+      @for (g of sent(); track g.transferId) {
+        <li>
+          <span class="what">
+            <strong>ל{{ g.toName }}</strong>
+            @if (g.message) { <span class="quote">"{{ g.message }}"</span> }
+            <small>{{ g.createdAt + 'Z' | date: 'd/M HH:mm' }}</small>
+          </span>
+          <b class="amt neg" dir="ltr">-{{ g.amount }}</b>
+        </li>
+      }
+    </ul>
+  </section>
+}

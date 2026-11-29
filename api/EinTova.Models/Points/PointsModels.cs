@@ -1,7 +1,10 @@
 namespace EinTova.Models.Points;
 
 /// <summary>הדגלים וההגדרות הציבוריות של הנקודות (usp_GetPointsConfig)</summary>
-public record PointsConfig(bool PointsEnabled, bool MissionsEnabled, bool LeaderboardEnabled, string CurrencyName, bool Paused)
+public record PointsConfig(
+    bool PointsEnabled, bool MissionsEnabled, bool LeaderboardEnabled, string CurrencyName, bool Paused,
+    bool RewardsEnabled = false, bool GiftsEnabled = false, bool GoalEnabled = false, bool FlashEnabled = false,
+    int GiftMin = 10, int GiftMax = 500, bool GiftAllowAnonymous = false)
 {
     public static readonly PointsConfig Off = new(false, false, false, "נקודות טובות", false);
 }
@@ -23,6 +26,13 @@ public record ReverseRequest(int TxnId, string? Reason);
 public record BroadcastRequest(string? Title, string? Body, string? Link);
 public record SetFlagRequest(bool Value);
 
+// ---------- שלב ב׳ ----------
+public record GiftRequest(int ToGuestId, int Amount, string? Message, bool Anonymous);
+public record NoteRequest(string? Note);
+public record LaunchFlashRequest(int Minutes);
+/// <summary>הגשה מסוימת על המסך (null = מהראשונה)</summary>
+public record ShowWallRequest(int? SubmissionId);
+
 /// <summary>אירועי SignalR (/hubs/points). בלי מטען: הלקוח מושך מחדש</summary>
 public static class PointsEvents
 {
@@ -34,6 +44,10 @@ public static class PointsEvents
     public const string Notification = "notification";
     /// <summary>לכולם: משימות נוספו, נפתחו או נסגרו</summary>
     public const string MissionsChanged = "missionsChanged";
-    /// <summary>למנהלים: תור האישורים השתנה</summary>
+    /// <summary>למנהלים: תור האישורים השתנה (גם מימושים והקדשות)</summary>
     public const string QueueChanged = "queueChanged";
+    /// <summary>לכולם: מד היעד השתנה</summary>
+    public const string GoalChanged = "goalChanged";
+    /// <summary>לכולם: הגענו לאבן דרך (מטען: כותרת, סף, הודעה)</summary>
+    public const string Milestone = "milestone";
 }

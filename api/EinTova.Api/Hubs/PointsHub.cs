@@ -37,14 +37,14 @@ public sealed class HubPointsNotifier(IHubContext<PointsHub> hub, ILogger<HubPoi
         foreach (var e in events) await Send(hub.Clients.Group(PointsHub.Guest(guestId)), e);
     }
 
-    public Task AllGuestsAsync(string evt) => Send(hub.Clients.Group(PointsHub.AllGuests), evt);
+    public Task AllGuestsAsync(string evt, object? payload = null) => Send(hub.Clients.Group(PointsHub.AllGuests), evt, payload);
 
     public Task AdminsAsync(string evt) => Send(hub.Clients.Group(PointsHub.Admins), evt);
 
     /// <summary>עדכון חי הוא תוספת: כישלון בשליחה לא מפיל את הפעולה (הלקוח מושך גם בגיבוי)</summary>
-    async Task Send(IClientProxy target, string evt)
+    async Task Send(IClientProxy target, string evt, object? payload = null)
     {
-        try { await target.SendAsync(evt); }
+        try { await (payload is null ? target.SendAsync(evt) : target.SendAsync(evt, payload)); }
         catch (Exception e) { log.LogWarning(e, "Points push {Event} failed", evt); }
     }
 }

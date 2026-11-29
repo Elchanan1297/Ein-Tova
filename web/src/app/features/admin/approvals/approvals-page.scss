@@ -89,3 +89,14 @@ kbd { padding: 0 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.2); font: 
   ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
   li { display: grid; gap: 2px; }
 }
+
+.modes {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  .b { min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); font-weight: 700;
+    &[aria-pressed='true'] { background: rgba(217, 182, 111, 0.22); color: var(--color-gold); } }
+  .count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-inline-start: 4px; padding: 0 6px;
+    border-radius: 11px; background: var(--color-gold); color: var(--color-midnight); font-size: 12px; }
+}
+.gifts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none;
+  li { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); } }
+.gmain { display: grid; gap: 6px; }

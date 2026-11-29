@@ -24,7 +24,7 @@ export interface Mission {
   description: string | null;
   icon: string | null;
   imageUrl: string | null;
-  kind: 'Manual' | 'Auto';
+  kind: 'Manual' | 'Auto' | 'Flash';
   inputType: InputType;
   requiresApproval: boolean;
   opensAt: string | null;
@@ -145,4 +145,98 @@ export const TXN_TEXT: Record<string, string> = {
   GiftReceived: 'מתנה שקיבלת',
   RewardPurchase: 'תגמול',
   Refund: 'החזר',
+};
+
+// ---------- שלב ב׳ ----------
+export type RewardState = 'Available' | 'Locked' | 'Closed' | 'SoldOut' | 'LimitReached';
+export type RedemptionStatus = 'Pending' | 'Approved' | 'Delivered' | 'Rejected';
+
+export interface Reward {
+  rewardId: number;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  price: number;
+  stock: number | null;
+  maxPerParticipant: number | null;
+  availableFrom: string | null;
+  availableTo: string | null;
+  requiresApproval: boolean;
+  mine: number;
+  state: RewardState;
+}
+
+export interface MyRedemption {
+  redemptionId: number;
+  rewardId: number;
+  name: string;
+  price: number;
+  status: RedemptionStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+export const REDEMPTION_TEXT: Record<RedemptionStatus, string> = {
+  Pending: 'מחכה לאישור (הנקודות שמורות)',
+  Approved: 'אושר, בדרך אליך',
+  Delivered: 'נמסר',
+  Rejected: 'הפעם לא, הנקודות חזרו',
+};
+
+export interface GiftRecipient {
+  guestId: number;
+  fullName: string;
+  familyName: string;
+}
+
+export interface GiftReceived {
+  transferId: number;
+  amount: number;
+  /** null = בעילום שם */
+  fromName: string | null;
+  /** רק אחרי אישור */
+  message: string | null;
+  messagePending: boolean;
+  createdAt: string;
+}
+
+export interface GiftSent {
+  transferId: number;
+  amount: number;
+  toName: string;
+  message: string | null;
+  messageStatus: 'None' | 'Pending' | 'Approved' | 'Hidden';
+  isAnonymous: boolean;
+  createdAt: string;
+}
+
+export interface Milestone {
+  milestoneId: number;
+  threshold: number;
+  title: string;
+  /** ההפתעה: מגיעה רק אחרי שהושגה */
+  message: string | null;
+  reachedAt: string | null;
+}
+
+export interface Goal {
+  target: number;
+  progress: number;
+  milestones: Milestone[];
+}
+
+/** הודעות לקודי שגיאה של שלב ב׳ */
+export const ACTION_ERRORS: Record<string, string> = {
+  Disabled: 'זה לא פעיל כרגע.',
+  Paused: 'הפעילות בהפסקה כרגע. נחזור בקרוב.',
+  NotFound: 'לא נמצא.',
+  NotOpen: 'עוד לא נפתח.',
+  Closed: 'כבר נסגר.',
+  SoldOut: 'נגמר המלאי.',
+  LimitReached: 'כבר קיבלת את המקסימום מהתגמול הזה.',
+  Insufficient: 'אין מספיק נקודות פנויות.',
+  Self: 'אי אפשר לתת לעצמך.',
+  BadAmount: 'הסכום לא בטווח המותר.',
+  DailyLimit: 'הגעת למספר המתנות להיום. אפשר שוב מחר.',
+  AnonymousOff: 'מתנה בעילום שם לא פעילה.',
 };

@@ -125,3 +125,11 @@ li {
 }
 
 .note { margin: 6px 0; color: rgba(248, 243, 234, 0.75); }
+
+.row-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.btn2 {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: var(--radius-pill);
+  font-weight: 700; text-decoration: none; color: var(--color-cream);
+  &::after { content: none; }
+  app-icon { width: 20px; height: 20px; color: var(--color-gold); }
+}

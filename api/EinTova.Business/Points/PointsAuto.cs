@@ -22,7 +22,7 @@ public interface IPointsAutoService
     Task OnGameEventAsync(string gameEvent, int guestId);
 }
 
-internal sealed class PointsAutoService(PointsRepository repo, PointsGate gate, IPointsNotifier notifier, ILogger<PointsAutoService> log) : IPointsAutoService
+internal sealed class PointsAutoService(PointsRepository repo, PointsGate gate, IPointsNotifier notifier, GoalSignal goal, ILogger<PointsAutoService> log) : IPointsAutoService
 {
     public async Task OnGameEventAsync(string gameEvent, int guestId)
     {
@@ -31,7 +31,11 @@ internal sealed class PointsAutoService(PointsRepository repo, PointsGate gate, 
             var cfg = await gate.GetAsync();
             if (!cfg.MissionsEnabled) return;
             var granted = await repo.GrantAutoAsync(gameEvent, guestId);
-            if (granted.Count > 0) await notifier.GuestAsync(guestId, PointsEvents.WalletChanged, PointsEvents.Notification);
+            if (granted.Count > 0)
+            {
+                await notifier.GuestAsync(guestId, PointsEvents.WalletChanged, PointsEvents.Notification);
+                goal.Touch();
+            }
         }
         catch (Exception e)
         {
@@ -44,7 +48,7 @@ internal sealed class PointsAutoService(PointsRepository repo, PointsGate gate, 
 /// רשת ביטחון, כל דקה: מי שהתחיל או סיים משחק (גם בטלפון כשר) ולא קיבל את הנקודות האוטומטיות.
 /// המפתח לפי מוזמן ומשימה, כך שאין זיכוי כפול גם אם המשחק אופס ושוחק שוב.
 /// </summary>
-internal sealed class PointsAutoSync(IServiceScopeFactory scopes, PointsGate gate, IPointsNotifier notifier, ILogger<PointsAutoSync> log) : BackgroundService
+internal sealed class PointsAutoSync(IServiceScopeFactory scopes, PointsGate gate, IPointsNotifier notifier, GoalSignal goal, ILogger<PointsAutoSync> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -58,7 +62,11 @@ internal sealed class PointsAutoSync(IServiceScopeFactory scopes, PointsGate gat
                 var granted = await scope.ServiceProvider.GetRequiredService<PointsRepository>().SyncAutoAsync();
                 foreach (var gid in granted.Select(g => g.GuestId).Distinct())
                     await notifier.GuestAsync(gid, PointsEvents.WalletChanged, PointsEvents.Notification);
-                if (granted.Count > 0) log.LogInformation("Points sync granted {Count} auto missions", granted.Count);
+                if (granted.Count > 0)
+                {
+                    goal.Touch();
+                    log.LogInformation("Points sync granted {Count} auto missions", granted.Count);
+                }
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

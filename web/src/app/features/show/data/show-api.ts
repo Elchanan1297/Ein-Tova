@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats';
+export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats' | 'goal' | 'wall';
 
 export type MediaAction = 'play' | 'pause' | 'restart';
 
@@ -51,6 +51,9 @@ export interface ShowState {
   paused: boolean;
   /** עולה בכל התחלה מחדש של הנגינה */
   cue: number;
+  /** קיר התוכן: הגשה שנבחרה ("הצג עכשיו") וה־cue של הבחירה */
+  wallItemId?: number | null;
+  wallCue?: number;
 }
 
 /** שליטה במצגת (מנהל). המסך עצמו מקבל את השינויים ב־SignalR */

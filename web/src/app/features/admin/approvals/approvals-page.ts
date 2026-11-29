@@ -6,7 +6,7 @@ import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { GlassSelect, SelectOption } from '../../../shared/ui/select/glass-select';
 import { connectPointsAdmin } from '../data/points-admin-live';
-import { ADMIN_ERRORS, AdminMission, HistoryRow, PointsAdminApi, QueueItem, Visibility } from '../data/points-admin-api';
+import { ADMIN_ERRORS, AdminMission, GiftMessage, HistoryRow, PointsAdminApi, QueueItem, Visibility } from '../data/points-admin-api';
 
 const STATUS_TABS: { id: SubmissionStatus; label: string }[] = [
   { id: 'PendingApproval', label: 'ממתינים' },
@@ -62,6 +62,10 @@ export default class ApprovalsPage {
   protected readonly templates = NOTE_TEMPLATES;
   protected readonly decisionText = DECISION_TEXT;
 
+  /** הגשות למשימות, או הקדשות במתנות (שלב ב׳) */
+  protected readonly section = signal<'submissions' | 'gifts'>('submissions');
+  protected readonly giftMessages = signal<GiftMessage[] | null>(null);
+  protected readonly giftPending = signal(0);
   protected readonly status = signal<SubmissionStatus>('PendingApproval');
   protected readonly missionFilter = signal<number>(0);
   protected readonly typeFilter = signal<string>('');
@@ -104,11 +108,47 @@ export default class ApprovalsPage {
   constructor() {
     void this.load();
     void this.api.missions().then((m) => this.missions.set(m)).catch(() => undefined);
-    connectPointsAdmin(() => void this.load());
+    connectPointsAdmin(() => {
+      void this.load();
+      void this.loadGifts();
+    });
+    void this.loadGifts();
     inject(DestroyRef).onDestroy(() => {
       clearInterval(this.lockTimer);
       void this.release();
     });
+  }
+
+  protected async loadGifts(): Promise<void> {
+    try {
+      const r = await this.api.giftMessages('Pending');
+      this.giftMessages.set(r.items);
+      this.giftPending.set(r.pending);
+    } catch {
+      this.giftMessages.update((g) => g ?? []);
+    }
+  }
+
+  protected async decideGift(g: GiftMessage, approve: boolean): Promise<void> {
+    try {
+      await this.api.giftMessageDecide(g.transferId, approve);
+      this.flash(approve ? 'ההקדשה נשלחה למקבל' : 'ההקדשה הוסתרה (הנקודות נשארו)');
+      await this.loadGifts();
+    } catch (e) {
+      this.flash(errorText(e), true);
+    }
+  }
+
+  /** "הצג עכשיו" במסך באולם (רק להגשה שאושרה ופורסמה למסך) */
+  protected async showNow(): Promise<void> {
+    const s = this.selected();
+    if (!s) return;
+    try {
+      await this.api.showOnScreen(s.submissionId);
+      this.flash('מוצג עכשיו במסך');
+    } catch {
+      this.flash('לא הצלחנו להציג במסך', true);
+    }
   }
 
   protected setStatus(s: SubmissionStatus): void {
@@ -216,6 +256,7 @@ export default class ApprovalsPage {
 
   protected key(e: KeyboardEvent): void {
     const t = e.target as HTMLElement;
+    if (this.section() !== 'submissions') return;
     if (t.closest('input, textarea, [contenteditable], dialog, app-select') || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === 'arrowdown' || k === 'arrowleft') { e.preventDefault(); this.next(1); }
