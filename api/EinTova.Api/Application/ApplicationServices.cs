@@ -67,6 +67,10 @@ public static class ApplicationServices
             // ניחוש קוד (6 תווים מתוך 31) לא מעשי גם בקצב הזה.
             o.AddFixedWindowLimiter(RateLimits.Login, c => { c.PermitLimit = 300; c.Window = TimeSpan.FromMinutes(1); c.QueueLimit = 0; });
             o.AddFixedWindowLimiter(RateLimits.AdminLogin, c => { c.PermitLimit = 10; c.Window = TimeSpan.FromMinutes(1); c.QueueLimit = 0; });
+            // לכל מוזמן: 20 פעולות כתיבה בדקה (הגשה, תיקון, ביטול). מספיק לאדם, עוצר לולאה או סקריפט
+            o.AddPolicy(RateLimits.GuestWrite, ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                ctx.User.FindFirst(TokenService.GuestClaim)?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
 
         var origins = config.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();

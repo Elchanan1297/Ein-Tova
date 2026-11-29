@@ -18,7 +18,7 @@ public static class LoginMapping
             .RequireRateLimiting(RateLimits.Login);
 
         app.MapPost("/api/admin/login", (AdminLoginRequest req, IAuthService auth) =>
-            auth.AdminLogin(req.Password) is { } token ? Results.Ok(new { token }) : Results.Unauthorized())
+            auth.AdminLogin(req.Password, req.Name) is { } token ? Results.Ok(new { token }) : Results.Unauthorized())
             .RequireRateLimiting(RateLimits.AdminLogin);
     }
 }

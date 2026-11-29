@@ -31,6 +31,12 @@ export default class HomePage {
     { path: '/program', label: 'תוכנית הערב', icon: 'calendar', tone: 'blue' },
     { path: '/greetings', label: 'ברכות', icon: 'play', tone: 'gold' },
     { path: '/leaderboard', label: 'משפחות ולוח תוצאות', icon: 'users', tone: 'plain' },
+    // נקודות ומשימות (רק כשדלוק)
+    ...(this.config.missionsEnabled()
+      ? [{ path: '/missions', label: 'משימות ונקודות', icon: 'flag', tone: 'gold', wide: true } satisfies Tile]
+      : this.config.pointsEnabled()
+        ? [{ path: '/me', label: 'הנקודות שלי', icon: 'coin', tone: 'gold', wide: true } satisfies Tile]
+        : []),
     // אחרי סיום המשחק
     ...(this.config.resultsPublished()
       ? [{ path: '/results', label: 'תוצאות וסטטיסטיקות', icon: 'trophy', tone: 'gold', wide: true } satisfies Tile]

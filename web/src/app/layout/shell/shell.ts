@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { MuteButton } from '../mute-button/mute-button';
+import { PointsChip } from '../points-chip/points-chip';
 import { TabBar } from '../tab-bar/tab-bar';
 
-/** מעטפת המסכים הפנימיים: רקע, עמודת תוכן, כפתור השתקה וסרגל טאבים תחתון. */
+/** מעטפת המסכים הפנימיים: רקע, עמודת תוכן, כפתור השתקה, מטבע והתראות (כשהנקודות דלוקות) וסרגל טאבים תחתון. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, TabBar, MuteButton],
+  imports: [RouterOutlet, TabBar, MuteButton, PointsChip],
   template: `
     <app-mute-button />
+    <app-points-chip />
     <main class="page">
       <router-outlet />
     </main>

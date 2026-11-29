@@ -1,0 +1,195 @@
+<header class="head">
+  <div>
+    <h1>נקודות</h1>
+    <p>מטבע משפחתי לנתינה. כל שינוי הוא תנועה ביומן: אין מחיקה ואין יתרה שלילית.</p>
+  </div>
+  <div class="actions">
+    <a class="b lg press btn" routerLink="/admin/missions"><app-icon name="flag" /> משימות</a>
+    <a class="b lg press btn" routerLink="/admin/approvals"><app-icon name="inbox" /> אישורים</a>
+  </div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="אזורים">
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'summary'" (click)="setTab('summary')">סיכום</button>
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'wallets'" (click)="setTab('wallets')">יתרות</button>
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'settings'" (click)="setTab('settings')">הדלקה והגדרות</button>
+</div>
+
+<!-- ===== סיכום ===== -->
+<div class="panel" role="tabpanel" [hidden]="tab() !== 'summary'">
+  @if (form(); as f) {
+    @if (!f.pointsEnabled) {
+      <p class="card lg off-note"><app-icon name="alert" /> הנקודות כבויות. המוזמנים לא רואים כלום. מדליקים ב"הדלקה והגדרות".</p>
+    }
+  }
+  @if (dash(); as d) {
+    <div class="kpis">
+      <div class="kpi card lg"><b>{{ d.summary.pending }}</b><span>ממתינים לאישור</span></div>
+      <div class="kpi card lg"><b>{{ d.summary.granted }}</b><span>נקודות הוענקו</span></div>
+      <div class="kpi card lg"><b>{{ d.summary.goalPoints }}</b><span>נספרות ביעד</span></div>
+      <div class="kpi card lg"><b>{{ d.summary.spent }}</b><span>מומשו</span></div>
+      <div class="kpi card lg"><b>{{ d.summary.withPoints }} / {{ d.summary.guests }}</b><span>משתתפים עם נקודות</span></div>
+      <div class="kpi card lg"><b>{{ d.summary.activeMissions }}</b><span>משימות פעילות</span></div>
+    </div>
+    <section class="card lg">
+      <h2>פעילות אחרונה</h2>
+      <ul class="recent">
+        @for (r of d.recent; track $index) {
+          <li [class.test]="r.isTest">
+            <small class="muted">{{ r.at + 'Z' | date: 'd/M HH:mm' }}</small>
+            <span><strong>{{ r.guestName }}</strong> · {{ r.text || txnText[r.detail] || r.detail }}</span>
+            @if (r.amount !== null) { <b dir="ltr">{{ r.amount > 0 ? '+' : '' }}{{ r.amount }}</b> }
+          </li>
+        } @empty {
+          <li class="muted">עוד אין פעילות.</li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <app-eye-loader [size]="40" label="טוען" />
+  }
+</div>
+
+<!-- ===== יתרות ===== -->
+<div class="panel" role="tabpanel" [hidden]="tab() !== 'wallets'">
+  <input type="search" placeholder="חיפוש לפי שם או משפחה" [value]="filter()" (input)="filter.set($any($event.target).value)" />
+  <div class="wallets-layout" [class.has-sel]="selected()">
+    <section class="list">
+      @if (wallets() === null) {
+        <app-eye-loader [size]="40" label="טוען" />
+      } @else {
+        <ul>
+          @for (w of filtered(); track w.guestId) {
+            <li>
+              <button type="button" class="b row" [class.sel]="selected()?.guestId === w.guestId" (click)="open(w)">
+                <span><strong>{{ w.fullName }}</strong> <small class="muted">{{ w.familyName }}</small></span>
+                <span class="nums">
+                  @if (w.isTest) { <span class="chip warn">בדיקה</span> }
+                  @if (w.pending) { <span class="chip gold">{{ w.pending }} בבדיקה</span> }
+                  <b>{{ w.balance }}</b>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (selected(); as w) {
+      <section class="card lg detail">
+        <button type="button" class="b btn back" (click)="selected.set(null)"><app-icon name="chevron-right" /> לרשימה</button>
+        <h2>{{ w.fullName }}</h2>
+        <p class="muted">{{ w.familyName }} · יתרה {{ w.balance }} · נצבר {{ w.totalEarned }}</p>
+        <label class="check">
+          <input type="checkbox" [checked]="w.isTest" (change)="setTest(w, $any($event.target).checked)" />
+          משתמש בדיקה (לא נספר בסטטיסטיקה וביעד)
+        </label>
+
+        <form class="adjust" (submit)="$event.preventDefault(); adjust()">
+          <div class="seg" role="radiogroup" aria-label="סוג">
+            <button type="button" role="radio" class="b" [attr.aria-checked]="adjKind() === 'Bonus'" (click)="adjKind.set('Bonus')">בונוס</button>
+            <button type="button" role="radio" class="b" [attr.aria-checked]="adjKind() === 'Adjust'" (click)="adjKind.set('Adjust')">תיקון</button>
+          </div>
+          <small class="muted">
+            {{ adjKind() === 'Bonus' ? 'נקודות מתנה. נספרות ביעד, והמוזמן מקבל התראה.' : 'תיקון טעות (פלוס או מינוס). לא נספר ביעד.' }}
+          </small>
+          <div class="adj-row">
+            <label>סכום <input type="number" [min]="adjKind() === 'Bonus' ? 1 : -100000" max="100000" [value]="adjAmount()" (input)="adjAmount.set(+$any($event.target).value)" /></label>
+            <label>סיבה (חובה) <input type="text" maxlength="300" [value]="adjReason()" (input)="adjReason.set($any($event.target).value)" /></label>
+          </div>
+          <button type="submit" class="b lg gs press btn" [disabled]="busy() || !adjAmount() || !adjReason().trim()">רישום</button>
+        </form>
+
+        <h3>תנועות</h3>
+        @if (txns() === null) {
+          <app-eye-loader [size]="28" label="טוען" />
+        } @else {
+          <ul class="txns">
+            @for (t of txns(); track t.txnId) {
+              <li [class.rev]="t.reversed">
+                <span>
+                  <strong>{{ t.description || txnText[t.type] || t.type }}</strong>
+                  <small class="muted">{{ txnText[t.type] || t.type }} · {{ t.createdAt + 'Z' | date: 'd/M HH:mm' }} @if (t.adminName) { · {{ t.adminName }} } @if (t.countsTowardGoal) { · ביעד }</small>
+                </span>
+                <b dir="ltr">{{ t.amount > 0 ? '+' : '' }}{{ t.amount }}</b>
+                @if (!t.reversed && t.type !== 'Reversal') {
+                  <button type="button" class="b btn small" (click)="reverseId.set(t.txnId)">ביטול</button>
+                } @else if (t.reversed) {
+                  <span class="chip off">בוטלה</span>
+                }
+              </li>
+              @if (reverseId() === t.txnId) {
+                <li class="rev-form">
+                  <input type="text" placeholder="סיבת הביטול (חובה)" maxlength="300" [value]="reverseReason()" (input)="reverseReason.set($any($event.target).value)" />
+                  <button type="button" class="b btn danger" [disabled]="busy() || !reverseReason().trim()" (click)="reverse()">ביטול בתנועה נגדית</button>
+                  <button type="button" class="b btn" (click)="reverseId.set(null)">חזרה</button>
+                </li>
+              }
+            } @empty {
+              <li class="muted">אין תנועות.</li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+</div>
+
+<!-- ===== הגדרות ===== -->
+<div class="panel" role="tabpanel" [hidden]="tab() !== 'settings'">
+  @if (form(); as f) {
+    <div class="tiles">
+      <div class="tile card lg">
+        <div class="meta"><strong>ארנק נקודות</strong><small>המטבע בפינה, הארנק, ההתראות</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.pointsEnabled" (change)="patch('pointsEnabled', $any($event.target).checked)" /> {{ f.pointsEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>לוח משימות</strong><small>דורש גם ארנק. כולל זיכוי אוטומטי מהמשחק</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.missionsEnabled" (change)="patch('missionsEnabled', $any($event.target).checked)" /> {{ f.missionsEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>שם המטבע</strong><small>מופיע בכל האפליקציה</small></div>
+        <input class="control" type="text" maxlength="30" [value]="f.pointsCurrencyName" (input)="patch('pointsCurrencyName', $any($event.target).value)" />
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>נעילת פריט במרכז האישורים</strong><small>דקות. מונע ששני מנהלים יטפלו באותו פריט</small></div>
+        <input class="control" type="number" min="1" max="60" [value]="f.adminLockMinutes" (input)="patch('adminLockMinutes', +$any($event.target).value)" />
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>אורך טקסט מקסימלי</strong><small>ברירת מחדל לכל משימות הטקסט</small></div>
+        <input class="control" type="number" min="50" max="2000" [value]="f.missionMaxTextLength" (input)="patch('missionMaxTextLength', +$any($event.target).value)" />
+      </div>
+      <div class="tile card lg wide">
+        <div class="meta"><strong>הפסקות (שבת וחג)</strong><small>בזמנים האלה אי אפשר להגיש. JSON ב־UTC, למשל [{{ '{' }}"from":"2026-12-04T14:00:00Z","to":"2026-12-05T17:00:00Z"{{ '}' }}]</small></div>
+        <textarea class="control" rows="3" dir="ltr" maxlength="400" [value]="f.pointsPausedWindows" (input)="patch('pointsPausedWindows', $any($event.target).value)"></textarea>
+      </div>
+    </div>
+    <div class="savebar card lg" [class.dirty]="dirty()">
+      <span>{{ dirty() ? 'יש שינויים שלא נשמרו' : 'הכול שמור' }}</span>
+      <button type="button" class="b lg gs press btn" [disabled]="!dirty() || busy()" (click)="saveSettings()">שמירה</button>
+    </div>
+
+    <section class="card lg">
+      <h2>הודעה לכולם</h2>
+      <div class="bc">
+        <label>כותרת <input type="text" maxlength="120" [value]="bTitle()" (input)="bTitle.set($any($event.target).value)" /></label>
+        <label>טקסט <small>לא חובה</small> <textarea rows="2" maxlength="500" [value]="bBody()" (input)="bBody.set($any($event.target).value)"></textarea></label>
+        <button type="button" class="b lg gs press btn" [disabled]="busy() || !bTitle().trim()" (click)="broadcast()"><app-icon name="bell" /> שליחה לכל המוזמנים</button>
+      </div>
+    </section>
+
+    <section class="card lg danger-zone">
+      <h2>נתוני בדיקה</h2>
+      <p class="muted">מוחק נקודות, הגשות והתראות רק של מוזמנים שמסומנים "בדיקה". נתוני אמת לא נמחקים.</p>
+      <button type="button" class="b btn danger" [disabled]="busy()" (click)="resetTest()">
+        {{ confirmReset() ? 'בטוח? ללחוץ שוב למחיקה' : 'איפוס נתוני בדיקה' }}
+      </button>
+    </section>
+  } @else {
+    <app-eye-loader [size]="40" label="טוען" />
+  }
+</div>
+
+@if (toast(); as t) {
+  <p class="toast lg" [class.error]="t.error" role="status">{{ t.text }}</p>
+}

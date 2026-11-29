@@ -12,4 +12,6 @@ public static class RateLimits
 {
     public const string Login = "login";
     public const string AdminLogin = "admin-login";
+    /// <summary>הגשות, מתנות ורכישות: לכל מוזמן בנפרד (לפי gid)</summary>
+    public const string GuestWrite = "guest-write";
 }

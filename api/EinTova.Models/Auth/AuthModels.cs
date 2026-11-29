@@ -12,7 +12,8 @@ public class GuestDto
 
 public record LoginCodeRequest(string Code);
 public record LoginPhoneRequest(string Phone);
-public record AdminLoginRequest(string? Password);
+/// <summary>Name: שם המנהל (לנעילת פריטים ולתיעוד). לא חובה</summary>
+public record AdminLoginRequest(string? Password, string? Name = null);
 
 /// <summary>תשובת כניסה: טוקן + פרטי המוזמן</summary>
 public record LoginResponse(string Token, GuestDto Guest);

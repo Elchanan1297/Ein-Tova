@@ -16,6 +16,11 @@ public static class InfrastructureServices
         builder.Services.AddOptions<PhotosOptions>().Bind(builder.Configuration.GetSection(PhotosOptions.Section))
             .PostConfigure(o => o.Root = Resolve(o.Root, contentRoot, "photos-data"));
 
+        builder.Services.AddOptions<SubmissionsOptions>().Bind(builder.Configuration.GetSection(SubmissionsOptions.Section))
+            .PostConfigure(o => o.Root = Resolve(o.Root, contentRoot, "submissions-data"));
+        builder.Services.AddSingleton<ISubmissionStorage>(sp =>
+            new DiskSubmissionStorage(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SubmissionsOptions>>().Value.Root));
+
         builder.Services.AddSingleton<IMediaStorage>(sp =>
             new DiskMediaStorage(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MediaOptions>>().Value.Root));
         builder.Services.AddSingleton<IPhotoStorage>(sp =>

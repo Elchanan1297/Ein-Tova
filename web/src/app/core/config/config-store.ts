@@ -12,6 +12,18 @@ export interface PublicConfig {
   voiceChance: number;
   /** המנהל סיים את המשחק: הדשבורדים גלויים לכולם */
   resultsPublished?: boolean;
+  /** נקודות ומשימות. כבוי כברירת מחדל; כשכבוי אין ניווט ואין קריאות */
+  points?: PointsFlags;
+}
+
+export interface PointsFlags {
+  pointsEnabled: boolean;
+  missionsEnabled: boolean;
+  leaderboardEnabled: boolean;
+  /** שם המטבע ("נקודות טובות") */
+  currencyName: string;
+  /** חלון מושהה (למשל שבת): אי אפשר להגיש */
+  paused: boolean;
 }
 
 /**
@@ -25,6 +37,16 @@ export class ConfigStore {
   readonly config = computed(() => this.resource.value() ?? null);
   readonly factsLabelCount = computed(() => this.config()?.factsLabelCount ?? null);
   readonly resultsPublished = computed(() => this.config()?.resultsPublished === true);
+  readonly pointsEnabled = computed(() => this.config()?.points?.pointsEnabled === true);
+  readonly missionsEnabled = computed(() => this.config()?.points?.missionsEnabled === true);
+  readonly currencyName = computed(() => this.config()?.points?.currencyName || 'נקודות טובות');
+  readonly pointsPaused = computed(() => this.config()?.points?.paused === true);
+
+  /** ההגדרות אחרי שנטענו (לשומרי ניווט). null אם הטעינה נכשלה */
+  async ready(): Promise<PublicConfig | null> {
+    for (let i = 0; i < 100 && this.resource.isLoading(); i++) await new Promise((r) => setTimeout(r, 50));
+    return this.resource.hasValue() ? this.resource.value() : null;
+  }
 
   constructor() {
     const document = inject(DOCUMENT);

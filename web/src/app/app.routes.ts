@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/auth/admin-guard';
 import { authGuard } from './core/auth/auth-guard';
+import { pointsGuard } from './core/points/points-guard';
 import { lockGuard, saveTheDateScreenGuard } from './core/save-the-date/lock-guard';
 
 export const routes: Routes = [
@@ -29,6 +30,20 @@ export const routes: Routes = [
       { path: 'photos', loadComponent: () => import('./features/photos/photos-page') },
       { path: 'game', loadChildren: () => import('./features/game/game.routes') },
       { path: 'program', loadComponent: () => import('./features/program/program-page') },
+      // נקודות ומשימות: רק כשהמודול דלוק (אחרת חזרה לבית)
+      { path: 'me', canActivate: [pointsGuard], loadComponent: () => import('./features/wallet/wallet-page') },
+      {
+        path: 'missions',
+        canActivate: [pointsGuard],
+        data: { feature: 'missions' },
+        loadComponent: () => import('./features/missions/missions-page'),
+      },
+      {
+        path: 'missions/:id',
+        canActivate: [pointsGuard],
+        data: { feature: 'missions' },
+        loadComponent: () => import('./features/missions/mission-page'),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

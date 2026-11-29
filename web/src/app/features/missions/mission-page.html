@@ -1,0 +1,90 @@
+<a class="back" routerLink="/missions"><app-icon name="chevron-right" /> כל המשימות</a>
+
+@if (notFound()) {
+  <p class="note" role="alert">המשימה לא נמצאה.</p>
+} @else if (mission(); as m) {
+  <article class="card lg rise">
+    <header>
+      <h1>{{ m.title }}</h1>
+      <span class="pts"><app-coin /> {{ m.points }} {{ config.currencyName() }}</span>
+    </header>
+    @if (m.description) {
+      <p class="desc">{{ m.description }}</p>
+    }
+    <p class="state" [attr.data-state]="m.state">
+      <app-icon [name]="ui[m.state].icon" /> {{ ui[m.state].label }}
+      @if (m.state === 'Locked' && m.opensAt) { · נפתחת ב־{{ m.opensAt + 'Z' | date: 'd/M HH:mm' }} }
+      @if (m.closesAt && (m.state === 'Available' || m.state === 'Revision')) { · עד {{ m.closesAt + 'Z' | date: 'd/M HH:mm' }} }
+    </p>
+
+    @if (done(); as d) {
+      <div class="done" role="status">
+        <app-coin [shine]="d.awarded > 0" />
+        @if (d.pending) {
+          <p><strong>נשלח, תודה!</strong> ההגשה בבדיקה. הנקודות יתווספו אחרי האישור.</p>
+        } @else {
+          <p><strong>קיבלת {{ d.awarded }} {{ config.currencyName() }}!</strong></p>
+        }
+      </div>
+    }
+
+    @if (m.state === 'Revision' && m.lastNote) {
+      <div class="revise" role="note">
+        <strong>נדרש תיקון קטן</strong>
+        <p>{{ m.lastNote }}</p>
+      </div>
+    }
+
+    @if (editable() && inputComponent(); as cmp) {
+      <form class="form" (submit)="$event.preventDefault(); submit()">
+        <ng-container *ngComponentOutlet="cmp; inputs: { ctx: ctx() }" />
+        @if (error()) {
+          <p class="err" role="alert">{{ error() }}</p>
+        }
+        <button type="submit" class="send b lg gs press" [disabled]="!ready() || busy()">
+          @if (busy()) {
+            <app-eye-loader [size]="22" label="שולח" />
+          } @else {
+            {{ m.inputType === 'SimpleConfirm' ? 'סיימתי' : m.state === 'Revision' ? 'שליחה מחדש' : 'שליחה' }}
+          }
+        </button>
+        @if (m.requiresApproval) {
+          <small class="fine">מה ששולחים נשאר פרטי. נציג אותו רק אחרי שנאשר.</small>
+        }
+      </form>
+    } @else if (m.state === 'Pending' && detail()?.last; as last) {
+      <div class="sent">
+        <h2>מה ששלחת</h2>
+        @if (last.payloadText) {
+          <p class="payload">{{ last.payloadText }}</p>
+        }
+        @if (detail()?.mediaUrl; as url) {
+          @if (last.mediaKind === 'audio') {
+            <audio controls [src]="url"></audio>
+          } @else {
+            <img [src]="url" alt="התמונה ששלחת" />
+          }
+        }
+        @if (confirmCancel()) {
+          <div class="confirm">
+            <span>לבטל את ההגשה?</span>
+            <button type="button" class="b chip danger" [disabled]="busy()" (click)="cancel()">כן, לבטל</button>
+            <button type="button" class="b chip" (click)="confirmCancel.set(false)">לא</button>
+          </div>
+        } @else {
+          <button type="button" class="b chip" (click)="confirmCancel.set(true)">ביטול ההגשה</button>
+        }
+      </div>
+    } @else if (m.state === 'Auto') {
+      <p class="note">את הנקודות האלה מקבלים לבד, ברגע שזה קורה. אין צורך לשלוח כלום.</p>
+    } @else if (m.state === 'Done') {
+      <p class="note">השלמת את המשימה הזאת. תודה!</p>
+    } @else if (config.pointsPaused()) {
+      <p class="note">המשימות בהפסקה כרגע. נחזור בקרוב.</p>
+    }
+  </article>
+} @else if (failed()) {
+  <p class="note" role="alert">לא הצלחנו לטעון את המשימה. נסו שוב בעוד רגע.</p>
+} @else {
+  <app-eye-loader [size]="48" label="טוען משימה" />
+}

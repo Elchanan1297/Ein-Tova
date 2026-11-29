@@ -2,6 +2,7 @@ using EinTova.Api.Application;
 using EinTova.Business.Admin;
 using EinTova.Business.Content;
 using EinTova.Business.Leaderboard;
+using EinTova.Business.Points;
 using EinTova.Business.SaveTheDate;
 
 namespace EinTova.Api.Mapping;
@@ -12,12 +13,14 @@ public static class PublicMapping
     public static void MapPublicEndpoints(this WebApplication app)
     {
         // בלי מטמון בכלל: ממנו הלקוח יודע אם האפליקציה נעולה (Save the date)
-        app.MapGet("/api/config", async (HttpContext ctx, ISettingsService settings, ISaveTheDateService saveTheDate) =>
+        app.MapGet("/api/config", async (HttpContext ctx, ISettingsService settings, ISaveTheDateService saveTheDate, PointsGate points) =>
         {
             ctx.Response.Headers.CacheControl = "no-store";
             var config = new Dictionary<string, object?>((IDictionary<string, object?>)await settings.GetPublicConfigAsync())
             {
                 ["SaveTheDate"] = await saveTheDate.GetPublicAsync(),
+                // נקודות ומשימות: הדגלים (כולם כבויים כברירת מחדל). הלקוח מסתיר כל מה שכבוי
+                ["Points"] = await points.GetAsync(),
             };
             return Results.Ok(config);
         });

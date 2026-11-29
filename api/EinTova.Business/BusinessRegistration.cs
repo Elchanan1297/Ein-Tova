@@ -8,6 +8,7 @@ using EinTova.Business.Leaderboard;
 using EinTova.Business.Media;
 using EinTova.Business.Phone;
 using EinTova.Business.Photos;
+using EinTova.Business.Points;
 using EinTova.Business.SaveTheDate;
 using EinTova.Business.Show;
 using EinTova.DataAccess.Repositories;
@@ -39,6 +40,7 @@ public static class BusinessRegistration
         services.AddScoped<ShowRepository>();
         services.AddScoped<DashboardRepository>();
         services.AddScoped<AiRepository>();
+        services.AddScoped<PointsRepository>();
         return services;
     }
 
@@ -75,6 +77,16 @@ public static class BusinessRegistration
         services.AddSingleton<SaveTheDateGate>();
         services.AddScoped<ISaveTheDateService, SaveTheDateService>();
         services.AddHostedService<SaveTheDateWatcher>();
+
+        // נקודות ומשימות: דגלים (מטמון 5 שניות), קבצי הגשות פרטיים, וזיכוי אוטומטי מהמשחק. IPointsNotifier נרשם ב־Api
+        services.AddSingleton<PointsGate>();
+        services.AddSingleton(sp => SubmissionFiles.Create(
+            sp.GetRequiredService<EinTova.Infrastructure.Storage.ISubmissionStorage>(),
+            sp.GetRequiredService<IOptions<JwtOptions>>().Value.Key));
+        services.AddScoped<IPointsService, PointsService>();
+        services.AddScoped<IPointsAdminService, PointsAdminService>();
+        services.AddScoped<IPointsAutoService, PointsAutoService>();
+        services.AddHostedService<PointsAutoSync>();
         return services;
     }
 }

@@ -11,8 +11,9 @@ export class AdminSession {
   readonly token = signal<string | null>(read());
   readonly isLoggedIn = computed(() => this.token() !== null);
 
-  async login(password: string): Promise<void> {
-    const res = await firstValueFrom(this.http.post<{ token: string }>('/api/admin/login', { password }));
+  /** name: שם המנהל (לנעילת פריטים במרכז האישורים ולתיעוד) */
+  async login(password: string, name?: string): Promise<void> {
+    const res = await firstValueFrom(this.http.post<{ token: string }>('/api/admin/login', { password, name }));
     this.save(res.token);
   }
 

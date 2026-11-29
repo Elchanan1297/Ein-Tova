@@ -22,10 +22,13 @@ public static class ApplicationMappings
         app.MapSaveTheDateEndpoints();
         app.MapDashboardEndpoints();
         app.MapAiEndpoints();
+        app.MapPointsEndpoints();
+        app.MapPointsAdminEndpoints();
 
         app.MapHub<ShowHub>("/hubs/show");
         app.MapHub<StateHub>("/hubs/state");
         app.MapHub<DashboardHub>("/hubs/dashboard");
+        app.MapHub<PointsHub>("/hubs/points");
 
         // כתובת API שלא קיימת: 404 (ולא דף האפליקציה)
         app.MapFallback("/api/{**rest}", () => Results.NotFound());

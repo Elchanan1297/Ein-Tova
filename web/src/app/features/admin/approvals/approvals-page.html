@@ -1,0 +1,166 @@
+<header class="head">
+  <div>
+    <h1>מרכז אישורים</h1>
+    <p>A אישור · R תיקון · X לא לצרף · חצים לפריט הבא. אישור לא מפרסם: התוכן נשאר פרטי עד שבוחרים.</p>
+  </div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="סטטוס">
+  @for (t of tabs; track t.id) {
+    <button type="button" role="tab" class="b" [attr.aria-selected]="status() === t.id" (click)="setStatus(t.id)">
+      {{ t.label }} @if (counts()[t.id]; as c) { <span class="count">{{ c }}</span> }
+    </button>
+  }
+</div>
+
+<div class="filters">
+  <app-select label="משימה" [options]="missionOptions()" [(value)]="missionFilter" (valueChange)="filtersChanged()" />
+  <app-select label="סוג" [options]="typeOptions" [(value)]="typeFilter" (valueChange)="filtersChanged()" />
+  @if (status() === 'PendingApproval' && items()?.length) {
+    <label class="check"><input type="checkbox" (change)="checkAll($any($event.target).checked)" /> סימון הכול</label>
+    <button type="button" class="b lg gs press btn" [disabled]="!checked().size || busy()" (click)="bulkApprove()">
+      <app-icon name="check" /> אישור מסומנים ({{ checked().size }})
+    </button>
+  }
+</div>
+
+<div class="layout" [class.has-detail]="selected()">
+  <section class="queue" aria-label="תור">
+    @if (items() === null) {
+      <app-eye-loader [size]="40" label="טוען" />
+    } @else if (items()!.length === 0) {
+      <p class="muted empty">{{ status() === 'PendingApproval' ? 'אין מה לאשר כרגע. כל הכבוד!' : 'אין פריטים.' }}</p>
+    } @else {
+      <ul>
+        @for (it of items(); track it.submissionId) {
+          <li [class.sel]="it.submissionId === selectedId()">
+            @if (it.status === 'PendingApproval') {
+              <input
+                type="checkbox"
+                [attr.aria-label]="'סימון ' + it.guestName"
+                [checked]="checked().has(it.submissionId)"
+                (change)="toggleCheck(it.submissionId, $any($event.target).checked)"
+              />
+            }
+            <button type="button" class="b item" (click)="select(it.submissionId)">
+              <strong>{{ it.guestName }} <small>· {{ it.familyName }}</small></strong>
+              <span>{{ it.missionTitle }}</span>
+              <small class="muted">
+                {{ it.updatedAt + 'Z' | date: 'd/M HH:mm' }}
+                @if (it.attempt > 1) { · ניסיון {{ it.attempt }} }
+                @if (it.lockedBy) { · <app-icon name="lock" /> {{ it.lockedBy }} }
+                @if (it.isTest) { · בדיקה }
+              </small>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (selected(); as s) {
+    <section class="detail card lg" aria-label="פריט">
+      <button type="button" class="b btn back" (click)="select(null)"><app-icon name="chevron-right" /> לתור</button>
+      <header class="who">
+        <h2>{{ s.guestName }}</h2>
+        <span class="muted">{{ s.familyName }} @if (s.isTest) { · <span class="chip warn">משתמש בדיקה</span> }</span>
+      </header>
+      <p class="mission"><strong>{{ s.missionTitle }}</strong> · <span class="chip gold">{{ s.points }} נק׳</span>
+        @if (s.attempt > 1) { <span class="chip">ניסיון {{ s.attempt }}</span> }
+      </p>
+
+      @if (lockedByOther(); as who) {
+        <p class="chip warn lock"><app-icon name="lock" /> פתוח אצל {{ who }}. אפשר לצפות, לא לטפל.</p>
+      }
+
+      <div class="content">
+        @if (s.payloadText) {
+          @if (s.inputType === 'SongLink') {
+            <a class="link" [href]="s.payloadText" target="_blank" rel="noopener noreferrer" dir="ltr"><app-icon name="link" /> {{ s.payloadText }}</a>
+          } @else {
+            <p class="text">{{ s.payloadText }}</p>
+          }
+        } @else if (s.inputType === 'SimpleConfirm') {
+          <p class="muted">אישור פשוט ("סיימתי")</p>
+        }
+        @if (s.mediaUrl) {
+          @if (s.mediaKind === 'audio') {
+            <audio controls [src]="s.mediaUrl"></audio>
+          } @else {
+            <img [src]="s.mediaUrl" alt="התמונה שנשלחה" />
+          }
+        }
+      </div>
+
+      @if (s.status === 'PendingApproval') {
+        <div class="decide">
+          @if (mode() === 'idle') {
+            <div class="row">
+              <label>בונוס <small>מעבר לניקוד</small>
+                <input type="number" min="0" max="100000" [value]="bonus()" (input)="bonus.set(+$any($event.target).value)" />
+              </label>
+              <div class="field"><span>פרסום</span>
+                <app-select label="פרסום" [options]="visibilityOptions" [(value)]="visibility" />
+              </div>
+            </div>
+            <div class="big-actions">
+              <button type="button" class="b lg gs press btn big" [disabled]="!canAct()" (click)="approve()"><app-icon name="check" /> אישור <kbd>A</kbd></button>
+              <button type="button" class="b lg press btn big warn" [disabled]="!canAct()" (click)="mode.set('revise')"><app-icon name="pencil" /> תיקון קטן <kbd>R</kbd></button>
+              <button type="button" class="b lg press btn big danger" [disabled]="!canAct()" (click)="mode.set('reject')"><app-icon name="x" /> לא לצרף <kbd>X</kbd></button>
+            </div>
+          } @else {
+            <label>{{ mode() === 'revise' ? 'מה לתקן (המשתתף יראה את זה)' : 'הסבר קצר למשתתף (לא חובה)' }}
+              <textarea rows="3" maxlength="500" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+            </label>
+            @if (mode() === 'revise') {
+              <div class="templates">
+                @for (t of templates; track t) {
+                  <button type="button" class="b chip" (click)="useTemplate(t)">{{ t }}</button>
+                }
+              </div>
+            }
+            <div class="big-actions">
+              <button type="button" class="b lg gs press btn big" [disabled]="!canAct() || (mode() === 'revise' && !note().trim())" (click)="confirmMode()">
+                @if (busy()) { <app-eye-loader [size]="22" label="שולח" /> } @else { {{ mode() === 'revise' ? 'שליחה לתיקון' : 'סימון "לא נצרף"' }} }
+              </button>
+              <button type="button" class="b btn" (click)="mode.set('idle')">חזרה</button>
+            </div>
+          }
+        </div>
+      } @else if (s.status === 'Approved') {
+        <div class="publish">
+          <p>אושר על ידי {{ s.reviewedBy || 'מנהל' }} · {{ (s.pointsAwarded ?? 0) + s.bonusPoints }} נק׳</p>
+          <div class="field"><span>איפה להציג</span>
+            <app-select label="פרסום" [options]="visibilityOptions" [value]="s.visibility" (valueChange)="publish($event)" />
+          </div>
+        </div>
+      } @else if (s.reviewerNote) {
+        <p class="muted">הערה: {{ s.reviewerNote }}</p>
+      }
+
+      <details class="hist">
+        <summary>היסטוריה</summary>
+        @if (history() === null) {
+          <app-eye-loader [size]="24" label="טוען" />
+        } @else {
+          <ul>
+            @for (h of history(); track h.reviewId) {
+              <li>
+                <small class="muted">{{ h.createdAt + 'Z' | date: 'd/M HH:mm' }} · ניסיון {{ h.attempt }}</small>
+                <span>{{ decisionText[h.decision] || h.decision }} @if (h.adminName) { · {{ h.adminName }} }</span>
+                @if (h.note) { <span class="muted">{{ h.note }}</span> }
+                @if (h.snapshot) { <span class="muted">קודם: {{ h.snapshot }}</span> }
+              </li>
+            } @empty {
+              <li class="muted">אין עדיין.</li>
+            }
+          </ul>
+        }
+      </details>
+    </section>
+  }
+</div>
+
+@if (toast(); as t) {
+  <p class="toast lg" [class.error]="t.error" role="status">{{ t.text }}</p>
+}

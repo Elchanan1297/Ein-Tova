@@ -9,3 +9,5 @@ appsettings.Production.json
 .env
 api/EinTova.Api/media/
 api/EinTova.Api/photos-data/
+db/tests/last-run.txt
+api/EinTova.Api/submissions-data/

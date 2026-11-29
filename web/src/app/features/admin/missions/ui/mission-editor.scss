@@ -1,0 +1,13 @@
+:host { display: contents; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.audience {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  legend { padding: 0 6px; font-weight: 700; }
+}
+.pick { display: flex; flex-wrap: wrap; gap: 6px 16px; max-height: 180px; overflow: auto; }
+.muted { display: flex; align-items: center; gap: 6px; margin: 0; app-icon { width: 16px; height: 16px; color: var(--status-ok); } }

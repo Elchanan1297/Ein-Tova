@@ -83,4 +83,41 @@ internal static class StoredProcedures
     public const string GetShowQuizStats = "usp_GetShowQuizStats";
     public const string GetShowOpening = "usp_GetShowOpening";
     public const string AdminSaveShowOpening = "usp_AdminSaveShowOpening";
+
+    // נקודות ומשימות (022, 023)
+    public const string GetPointsConfig = "usp_GetPointsConfig";
+    public const string GetMissions = "usp_GetMissions";
+    public const string GetMission = "usp_GetMission";
+    public const string SubmitMission = "usp_SubmitMission";
+    public const string ResubmitMission = "usp_ResubmitMission";
+    public const string CancelSubmission = "usp_CancelSubmission";
+    public const string GetMyWallet = "usp_GetMyWallet";
+    public const string GetMyTransactions = "usp_GetMyTransactions";
+    public const string GetMySubmissions = "usp_GetMySubmissions";
+    public const string GetSubmissionMedia = "usp_GetSubmissionMedia";
+    public const string GetNotifications = "usp_GetNotifications";
+    public const string MarkNotificationsRead = "usp_MarkNotificationsRead";
+    public const string PointsGrantAuto = "usp_PointsGrantAuto";
+    public const string PointsSyncAuto = "usp_PointsSyncAuto";
+    public const string AdminListMissions = "usp_AdminListMissions";
+    public const string AdminSaveMission = "usp_AdminSaveMission";
+    public const string AdminDuplicateMission = "usp_AdminDuplicateMission";
+    public const string AdminSetMissionActive = "usp_AdminSetMissionActive";
+    public const string AdminDeleteMission = "usp_AdminDeleteMission";
+    public const string AdminSubmissionQueue = "usp_AdminSubmissionQueue";
+    public const string AdminSubmissionHistory = "usp_AdminSubmissionHistory";
+    public const string AdminSubmissionLock = "usp_AdminSubmissionLock";
+    public const string AdminSubmissionDecide = "usp_AdminSubmissionDecide";
+    public const string AdminSubmissionsApproveBulk = "usp_AdminSubmissionsApproveBulk";
+    public const string AdminSubmissionPublish = "usp_AdminSubmissionPublish";
+    public const string AdminPointsGrant = "usp_AdminPointsGrant";
+    public const string AdminPointsReverse = "usp_AdminPointsReverse";
+    public const string AdminWallets = "usp_AdminWallets";
+    public const string AdminGuestTransactions = "usp_AdminGuestTransactions";
+    public const string AdminSetTestGuest = "usp_AdminSetTestGuest";
+    public const string AdminResetTestData = "usp_AdminResetTestData";
+    public const string AdminPointsDashboard = "usp_AdminPointsDashboard";
+    public const string AdminBroadcast = "usp_AdminBroadcast";
+    public const string AdminGetPointsSettings = "usp_AdminGetPointsSettings";
+    public const string AdminSavePointsSettings = "usp_AdminSavePointsSettings";
 }

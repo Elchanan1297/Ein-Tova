@@ -1,0 +1,86 @@
+<header class="hero rise">
+  <app-coin class="big" [shine]="store.gain() > 0" />
+  <p class="lbl">{{ config.currencyName() }}</p>
+  @if (store.wallet(); as w) {
+    <strong class="balance"><app-count-up [value]="w.balance" /></strong>
+  } @else if (store.failed()) {
+    <p class="note" role="alert">לא הצלחנו לטעון את הארנק. נסו שוב בעוד רגע.</p>
+  } @else {
+    <app-eye-loader [size]="44" label="טוען את הארנק" />
+  }
+</header>
+
+@if (store.wallet(); as w) {
+  <section class="stats rise" style="--d: 0.08s" aria-label="סיכום">
+    <div class="stat lg"><b>{{ w.totalEarned }}</b><span>נצברו</span></div>
+    <div class="stat lg"><b>{{ w.pendingPoints }}</b><span>בבדיקה</span></div>
+    <div class="stat lg"><b>{{ w.completed }}</b><span>משימות הושלמו</span></div>
+  </section>
+
+  @if (config.missionsEnabled()) {
+    <a class="cta b lg gs press rise" style="--d: 0.14s" routerLink="/missions">
+      <app-icon name="flag" />
+      @if (waiting() > 0) {
+        <span>{{ waiting() === 1 ? 'משימה אחת מחכה לך' : waiting() + ' משימות מחכות לך' }}</span>
+      } @else {
+        <span>למשימות</span>
+      }
+    </a>
+  }
+  @if (w.revisionCount > 0) {
+    <p class="hint rise" style="--d: 0.18s">
+      <app-icon name="pencil" /> {{ w.revisionCount === 1 ? 'הגשה אחת מחכה לתיקון קטן' : w.revisionCount + ' הגשות מחכות לתיקון קטן' }}
+    </p>
+  }
+}
+
+<section class="history lg rise" style="--d: 0.2s" aria-labelledby="hist-title">
+  <h2 id="hist-title">היסטוריה</h2>
+  <div class="tabs" role="tablist" aria-label="סוג ההיסטוריה">
+    <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'activity'" (click)="tab.set('activity')">נקודות</button>
+    <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'submissions'" (click)="tab.set('submissions')">הגשות</button>
+  </div>
+
+  @if (historyFailed()) {
+    <p class="note" role="alert">לא הצלחנו לטעון. נסו שוב בעוד רגע.</p>
+  } @else if (tab() === 'activity') {
+    @if (txns() === null) {
+      <app-eye-loader [size]="36" label="טוען" />
+    } @else if (txns()!.length === 0) {
+      <p class="note">עוד אין נקודות. המשימות מחכות לך.</p>
+    } @else {
+      <ul>
+        @for (t of txns(); track t.txnId) {
+          <li>
+            <span class="what">
+              <strong>{{ t.description || txnText[t.type] || t.type }}</strong>
+              <small>{{ txnText[t.type] || '' }} · {{ t.createdAt + 'Z' | date: 'd/M HH:mm' }}</small>
+            </span>
+            <b class="amt" [class.neg]="t.amount < 0" dir="ltr">{{ t.amount > 0 ? '+' : '' }}{{ t.amount }}</b>
+          </li>
+        }
+      </ul>
+      @if (more()) {
+        <button type="button" class="b more" (click)="loadMore()">עוד</button>
+      }
+    }
+  } @else {
+    @if (subs() === null) {
+      <app-eye-loader [size]="36" label="טוען" />
+    } @else if (subs()!.length === 0) {
+      <p class="note">עוד לא שלחת הגשות.</p>
+    } @else {
+      <ul>
+        @for (s of subs(); track s.submissionId) {
+          <li>
+            <a class="what link" [routerLink]="['/missions', s.missionId]">
+              <strong>{{ s.title }}</strong>
+              <small>{{ s.updatedAt + 'Z' | date: 'd/M HH:mm' }}</small>
+            </a>
+            <span class="status" [attr.data-status]="s.status">{{ statusText[s.status] }}</span>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

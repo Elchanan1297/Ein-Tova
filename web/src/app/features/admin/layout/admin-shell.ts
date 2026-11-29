@@ -26,6 +26,9 @@ const NAV: NavItem[] = [
   { path: 'guests', label: 'מוזמנים', icon: 'users' },
   { path: 'content', label: 'תוכן', icon: 'sparkles' },
   { path: 'photos', label: 'מסע בזמן', icon: 'image' },
+  { path: 'missions', label: 'משימות', icon: 'flag' },
+  { path: 'approvals', label: 'מרכז אישורים', icon: 'inbox' },
+  { path: 'points', label: 'נקודות', icon: 'coin' },
   { path: 'show', label: 'מצגת', icon: 'monitor' },
   { path: 'save-the-date', label: 'Save the date', icon: 'calendar' },
 ];

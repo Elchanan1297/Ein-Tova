@@ -35,8 +35,11 @@ public sealed class SaveTheDateMiddleware(RequestDelegate next)
         if (p.StartsWithSegments("/api/ivr")) return true;
         // /api/photos/{guid}/{size}?k=..&e=..&s=.. (קובץ חתום, לא הרשימה)
         var parts = p.Value!.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return HttpMethods.IsGet(req.Method) && parts.Length == 4 && parts[1] == "photos"
-            && Guid.TryParse(parts[2], out _) && req.Query.ContainsKey("s");
+        if (HttpMethods.IsGet(req.Method) && parts.Length == 4 && parts[1] == "photos"
+            && Guid.TryParse(parts[2], out _) && req.Query.ContainsKey("s")) return true;
+        // /api/submissions/{id}/media?e=..&s=.. (קובץ הגשה חתום, נפתח במרכז האישורים גם בזמן נעילה)
+        return HttpMethods.IsGet(req.Method) && parts.Length == 4 && parts[1] == "submissions" && parts[3] == "media"
+            && int.TryParse(parts[2], out _) && req.Query.ContainsKey("s");
     }
 
     static async Task<bool> IsAdmin(HttpContext ctx, TokenService tokens) =>

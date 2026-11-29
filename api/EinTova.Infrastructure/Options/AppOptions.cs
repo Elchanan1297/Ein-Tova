@@ -29,6 +29,13 @@ public sealed class PhotosOptions
     public string Root { get; set; } = "";
 }
 
+/// <summary>קבצים שמוזמנים מצרפים להגשות משימה. פרטי: לא תחת /media, מוגשים רק בכתובת חתומה.</summary>
+public sealed class SubmissionsOptions
+{
+    public const string Section = "Submissions";
+    public string Root { get; set; } = "";
+}
+
 /// <summary>
 /// קו הטלפון (ימות המשיח). Ivr__Key: מפתח סודי שמופיע בכתובת ששלוחת ה־API קוראת לה.
 /// ריק = הקו כבוי (/api/ivr מחזיר 404).

@@ -12,6 +12,15 @@ import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
     <form class="card lg rise" (submit)="submit($event)">
       <img src="assets/logo/ein-tova-eye-symbol-dark.svg" alt="" width="72" height="66" />
       <h1>ניהול</h1>
+      <label for="aname">השם שלך</label>
+      <input
+        id="aname"
+        type="text"
+        autocomplete="nickname"
+        maxlength="40"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+      />
       <label for="pw">סיסמה</label>
       <input
         id="pw"
@@ -55,6 +64,8 @@ export default class AdminLoginPage {
   private readonly session = inject(AdminSession);
   private readonly router = inject(Router);
 
+  /** כמה מנהלים מאשרים במקביל: השם מסמן מי פתח פריט במרכז האישורים */
+  protected readonly name = signal(readName());
   protected readonly password = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -64,7 +75,9 @@ export default class AdminLoginPage {
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.session.login(this.password());
+      const name = this.name().trim();
+      try { localStorage.setItem(NAME_KEY, name); } catch { /* בלי אחסון */ }
+      await this.session.login(this.password(), name || undefined);
       await this.router.navigateByUrl('/admin');
     } catch (e) {
       const status = e instanceof HttpErrorResponse ? e.status : 0;
@@ -74,5 +87,15 @@ export default class AdminLoginPage {
     } finally {
       this.busy.set(false);
     }
+  }
+}
+
+const NAME_KEY = 'eintova.adminName';
+
+function readName(): string {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? '';
+  } catch {
+    return '';
   }
 }

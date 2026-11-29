@@ -1,0 +1,101 @@
+:host { display: grid; gap: 14px; padding-top: 40px; }
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  min-height: 44px;
+  color: var(--color-gold);
+  font-weight: 600;
+  text-decoration: none;
+  app-icon { width: 18px; height: 18px; }
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 20px 18px;
+  border-radius: var(--radius-card);
+  &::after { content: none; }
+}
+
+header {
+  display: grid;
+  gap: 6px;
+  h1 { font-family: var(--font-display); font-size: 28px; color: var(--color-gold); overflow-wrap: anywhere; }
+}
+
+.pts { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--color-gold); app-coin { width: 24px; height: 24px; } }
+
+.desc { margin: 0; font-size: 17px; line-height: 1.6; white-space: pre-line; }
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+  color: rgba(248, 243, 234, 0.75);
+  app-icon { width: 18px; height: 18px; }
+  &[data-state='Available'] { color: var(--color-gold); }
+  &[data-state='Revision'] { color: #f0c48f; }
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(217, 182, 111, 0.16);
+  app-coin { width: 44px; height: 44px; }
+  p { margin: 0; }
+}
+
+.revise {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(240, 178, 107, 0.14);
+  strong { color: #f0c48f; }
+  p { margin: 4px 0 0; white-space: pre-line; }
+}
+
+.form { display: grid; gap: 14px; }
+
+.send {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  border-radius: var(--radius-pill);
+  font-size: 18px;
+  font-weight: 700;
+  &:disabled { opacity: 0.55; }
+}
+
+.fine { font-size: 13px; color: rgba(248, 243, 234, 0.6); }
+.err { margin: 0; color: #f4a493; }
+
+.sent {
+  display: grid;
+  gap: 10px;
+  h2 { margin: 0; font-size: 18px; color: var(--color-gold); }
+  img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 16px; }
+  audio { width: 100%; }
+}
+
+.payload { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); white-space: pre-line; overflow-wrap: anywhere; }
+
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.chip {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+  &.danger { color: #f4a493; }
+}
+
+.note { margin: 0; color: rgba(248, 243, 234, 0.78); }

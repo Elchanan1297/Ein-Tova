@@ -34,8 +34,9 @@ COPY --from=web /src/web/dist/eintova-web/browser ./wwwroot
 ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_HTTP_PORTS=8080 \
     Media__Root=/data/media \
-    Photos__Root=/data/photos
-RUN mkdir -p /data/media /data/photos && chown -R $APP_UID /data
+    Photos__Root=/data/photos \
+    Submissions__Root=/data/submissions
+RUN mkdir -p /data/media /data/photos /data/submissions && chown -R $APP_UID /data
 VOLUME /data
 
 # בלי root

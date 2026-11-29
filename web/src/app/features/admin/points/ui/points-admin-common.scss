@@ -1,0 +1,156 @@
+/* מראה משותף לדפי הניהול של הנקודות (משימות, אישורים, נקודות). כמו guests / guest-editor */
+:host { display: grid; gap: 14px; }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  h1 { font-size: 28px; }
+  p { margin: 4px 0 0; color: rgba(248, 243, 234, 0.7); font-size: 14px; }
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  &::after { content: none; }
+  app-icon { width: 18px; height: 18px; }
+  &:disabled { opacity: 0.5; cursor: default; }
+  &.danger { color: var(--status-error); }
+  &.ok { color: var(--status-ok); }
+  &.warn { color: var(--status-warn); }
+}
+
+.card {
+  padding: 14px 16px;
+  border-radius: 18px;
+  &::after { content: none; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+}
+
+input[type='text'], input[type='number'], input[type='search'], input[type='url'], input[type='datetime-local'], textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-cream);
+  font: inherit;
+  font-size: 16px;
+  color-scheme: dark;
+  &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
+}
+
+label, .field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  small { font-weight: 400; color: rgba(248, 243, 234, 0.6); }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  input { width: 18px; height: 18px; accent-color: var(--color-gold); }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  app-icon { width: 14px; height: 14px; }
+  &.ok { background: rgba(127, 209, 176, 0.16); color: var(--status-ok); }
+  &.warn { background: rgba(240, 178, 107, 0.16); color: var(--status-warn); }
+  &.gold { background: rgba(217, 182, 111, 0.18); color: var(--color-gold); }
+  &.off { color: rgba(248, 243, 234, 0.6); }
+}
+
+.muted { color: rgba(248, 243, 234, 0.65); font-size: 14px; }
+.error { margin: 0; color: var(--status-error); font-weight: 600; }
+
+.toast {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: calc((100% - var(--admin-nav-w, 0px)) / 2);
+  translate: -50% 0;
+  z-index: 40;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(30, 34, 53, 0.92);
+  font-weight: 600;
+  &::after { content: none; }
+  &.error { color: var(--status-error); }
+}
+
+.sheet {
+  width: min(100% - 24px, 620px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background: #22263b;
+  color: var(--color-cream);
+  overflow: auto;
+  &::backdrop { background: rgba(10, 12, 24, 0.6); backdrop-filter: blur(3px); }
+  > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: #22263b;
+    h2 { margin: 0; font-size: 22px; }
+  }
+  form, .sheet-body { display: grid; gap: 14px; padding: 16px 20px 20px; }
+}
+
+.x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; app-icon { width: 20px; height: 20px; } }
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
+}
+
+.tabs {
+  position: sticky;
+  top: var(--admin-top-h, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 34, 53, 0.85);
+  button {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    color: rgba(248, 243, 234, 0.75);
+    &[aria-selected='true'] { background: rgba(217, 182, 111, 0.2); color: var(--color-gold); }
+    &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+  }
+  @media (min-width: 1024px) { top: 0; }
+}

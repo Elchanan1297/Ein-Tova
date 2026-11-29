@@ -3,7 +3,7 @@ import { DashboardPlayer, PlayerStatus } from '../data/dashboard-models';
 import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 import { GlassSelect, SelectOption } from '../../../shared/ui/select/glass-select';
 import { familyColors } from './chart-theme';
-import { CountUp } from './count-up';
+import { CountUp } from '../../../shared/ui/count-up/count-up';
 import {
   bubbleOption,
   hardestOption,

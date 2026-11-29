@@ -1,0 +1,134 @@
+<dialog #dialog class="sheet" (close)="closed.emit()" aria-labelledby="me-title">
+  <header>
+    <h2 id="me-title">{{ mission() ? 'עריכת משימה' : 'משימה חדשה' }}</h2>
+    <button type="button" class="b x" aria-label="סגירה" (click)="close()"><app-icon name="x" /></button>
+  </header>
+
+  <form (submit)="$event.preventDefault(); save()">
+    <label>כותרת
+      <input type="text" maxlength="120" [value]="title()" (input)="title.set($any($event.target).value)" />
+    </label>
+    <label>תיאור <small>מה לעשות, במשפט או שניים</small>
+      <textarea rows="3" maxlength="1000" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+    </label>
+
+    <div class="row">
+      <div class="field"><span>מי מבצע</span>
+        <app-select label="מי מבצע" [options]="kindOptions" [(value)]="kind" />
+      </div>
+      <div class="field"><span>אייקון</span>
+        <app-select label="אייקון" [options]="iconOptions" [(value)]="icon" />
+      </div>
+    </div>
+
+    @if (kind() === 'Manual') {
+      <div class="field"><span>מה שולחים</span>
+        <app-select label="סוג קלט" [options]="inputOptions" [(value)]="inputType" />
+      </div>
+      @if (inputType() === 'Choice') {
+        <label>אפשרויות <small>שורה לכל אפשרות</small>
+          <textarea rows="4" [value]="choices()" (input)="choices.set($any($event.target).value)"></textarea>
+        </label>
+      }
+      @if (inputType() === 'LongText' || inputType() === 'ShortText') {
+        <label>אורך מקסימלי <small>ריק = ברירת המחדל מההגדרות</small>
+          <input type="number" min="1" max="2000" [value]="maxLength()" (input)="maxLength.set($any($event.target).value)" />
+        </label>
+      }
+      @if (free()) {
+        <p class="muted"><app-icon name="check-circle" /> תוכן חופשי תמיד עובר אישור לפני נקודות. אי אפשר לכבות.</p>
+      } @else {
+        <label class="check">
+          <input type="checkbox" [checked]="requiresApproval()" (change)="requiresApproval.set($any($event.target).checked)" />
+          דורש אישור מנהל (בלי סימון: הנקודות מיד)
+        </label>
+      }
+    } @else {
+      <div class="field"><span>מתי מקבלים</span>
+        <app-select label="אירוע" [options]="eventOptions" [(value)]="autoEvent" />
+      </div>
+      <p class="muted">מוענק פעם אחת לכל מוזמן, גם למי שכבר שיחק לפני שהמשימה נוצרה (כל עוד היא פתוחה).</p>
+    }
+
+    <div class="row">
+      <label>נקודות
+        <input type="number" min="0" max="100000" [value]="points()" (input)="points.set(+$any($event.target).value)" />
+      </label>
+      <label>מכפיל <small>למשל 2 לבזק</small>
+        <input type="number" min="0.1" max="10" step="0.5" [value]="multiplier()" (input)="multiplier.set(+$any($event.target).value)" />
+      </label>
+    </div>
+    @if (multiplier() !== 1) {
+      <p class="muted">בפועל: {{ effective() }} נקודות</p>
+    }
+
+    <div class="row">
+      <label>נפתחת <small>ריק = מיד</small>
+        <input type="datetime-local" [value]="opensAt()" (input)="opensAt.set($any($event.target).value)" />
+      </label>
+      <label>נסגרת <small>ריק = בלי סוף</small>
+        <input type="datetime-local" [value]="closesAt()" (input)="closesAt.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    @if (kind() === 'Manual') {
+      <div class="row">
+        <label>כמה פעמים לכל משתתף
+          <input type="number" min="1" max="100" [value]="maxPer()" (input)="maxPer.set(+$any($event.target).value)" />
+        </label>
+        <label>מגבלה כוללת <small>ריק = בלי</small>
+          <input type="number" min="1" [value]="maxTotal()" (input)="maxTotal.set($any($event.target).value)" />
+        </label>
+      </div>
+    }
+
+    <fieldset class="audience">
+      <legend>למי</legend>
+      <label class="check"><input type="radio" name="aud" [checked]="audience() === 'all'" (change)="audience.set('all')" /> כולם</label>
+      <label class="check"><input type="radio" name="aud" [checked]="audience() === 'some'" (change)="audience.set('some')" /> משפחות או מוזמנים נבחרים</label>
+      @if (audience() === 'some') {
+        <div class="pick">
+          @for (f of families(); track f.familyId) {
+            <label class="check">
+              <input type="checkbox" [checked]="familyIds().includes(f.familyId)" (change)="toggle('familyIds', f.familyId, $any($event.target).checked)" />
+              {{ f.name }}
+            </label>
+          }
+        </div>
+        <input type="search" placeholder="חיפוש מוזמן לפי שם" [value]="guestFilter()" (input)="guestFilter.set($any($event.target).value)" />
+        <div class="pick">
+          @for (g of filteredGuests(); track g.guestId) {
+            <label class="check">
+              <input type="checkbox" [checked]="guestIds().includes(g.guestId)" (change)="toggle('guestIds', g.guestId, $any($event.target).checked)" />
+              {{ g.fullName }}
+            </label>
+          }
+        </div>
+      }
+    </fieldset>
+
+    <div class="row">
+      <label>סדר <small>קטן = למעלה</small>
+        <input type="number" [value]="sortOrder()" (input)="sortOrder.set(+$any($event.target).value)" />
+      </label>
+    </div>
+    <label class="check">
+      <input type="checkbox" [checked]="isSecret()" (change)="isSecret.set($any($event.target).checked)" />
+      סודית (לא מופיעה עד שנפתחת)
+    </label>
+    <label class="check">
+      <input type="checkbox" [checked]="isActive()" (change)="isActive.set($any($event.target).checked)" />
+      פעילה
+    </label>
+
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    <div class="buttons">
+      <button type="button" class="b btn" (click)="close()">ביטול</button>
+      <button type="submit" class="b lg gs press btn" [disabled]="busy() || !title().trim()">
+        @if (busy()) { <app-eye-loader [size]="22" label="שומר" /> } @else { שמירה }
+      </button>
+    </div>
+  </form>
+</dialog>

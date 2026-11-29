@@ -1,4 +1,5 @@
 using EinTova.Business.Dashboard;
+using EinTova.Business.Points;
 using EinTova.DataAccess.Repositories;
 using EinTova.Models.Game;
 
@@ -15,12 +16,18 @@ public interface IGameService
     Task<dynamic?> VoiceClipAsync(string eventType);
 }
 
-internal sealed class GameService(GameRepository repo, DashboardSignal dashboard) : IGameService
+/// <remarks>
+/// נקודות: אחרי שהפרוצדורה של המשחק סיימה (התחלה / סיום), IPointsAutoService מזכה במשימות אוטומטיות.
+/// הוא לא זורק שגיאות, ולא משנה את מה שהמשחק מחזיר.
+/// </remarks>
+internal sealed class GameService(GameRepository repo, DashboardSignal dashboard, IPointsAutoService points) : IGameService
 {
-    public Task<dynamic> StartAsync(int guestId)
+    public async Task<dynamic> StartAsync(int guestId)
     {
         dashboard.Touch();
-        return repo.StartAttemptAsync(guestId);
+        var res = await repo.StartAttemptAsync(guestId);
+        if ((string)res.Status == "OK") await points.OnGameEventAsync(GameEvents.GameStarted, guestId);
+        return res;
     }
 
     public async Task<object> NextAsync(int guestId)
@@ -29,16 +36,22 @@ internal sealed class GameService(GameRepository repo, DashboardSignal dashboard
         return new { head, options };
     }
 
-    public Task<dynamic> AnswerAsync(int guestId, int optionId)
+    public async Task<dynamic> AnswerAsync(int guestId, int optionId)
     {
         dashboard.Touch();
-        return repo.SubmitAnswerAsync(guestId, optionId);
+        return await AfterAnswer(guestId, await repo.SubmitAnswerAsync(guestId, optionId));
     }
 
-    public Task<dynamic> TimeoutAsync(int guestId)
+    public async Task<dynamic> TimeoutAsync(int guestId)
     {
         dashboard.Touch();
-        return repo.TimeoutAsync(guestId);
+        return await AfterAnswer(guestId, await repo.TimeoutAsync(guestId));
+    }
+
+    async Task<dynamic> AfterAnswer(int guestId, dynamic res)
+    {
+        if ((string)res.Status == "OK" && res.IsFinished == true) await points.OnGameEventAsync(GameEvents.GameFinished, guestId);
+        return res;
     }
 
     public bool IsVoiceEvent(string eventType) => VoiceEvents.All.Contains(eventType);

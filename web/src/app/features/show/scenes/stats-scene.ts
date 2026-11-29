@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { AiApi, Insight } from '../../dashboard/charts/ai-api';
-import { CountUp } from '../../dashboard/charts/count-up';
+import { CountUp } from '../../../shared/ui/count-up/count-up';
 import { familyColors } from '../../dashboard/charts/chart-theme';
 import { awardsOf, podiumOf, raceRows } from '../../dashboard/charts/dash-model';
 import { hardestOption, scaleFonts } from '../../dashboard/charts/dash-options';

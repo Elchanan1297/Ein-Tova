@@ -30,6 +30,10 @@ export default [
         ],
       },
       { path: 'photos', loadComponent: () => import('./photos/photos-page') },
+      // נקודות ומשימות (שלב א׳). המנהל רואה תמיד, כדי להכין לפני שמדליקים
+      { path: 'missions', loadComponent: () => import('./missions/missions-admin') },
+      { path: 'approvals', loadComponent: () => import('./approvals/approvals-page') },
+      { path: 'points', loadComponent: () => import('./points/points-admin') },
       { path: 'show', loadComponent: () => import('./show/show-control') },
       { path: 'save-the-date', loadComponent: () => import('./save-the-date/save-the-date-admin') },
     ],

@@ -23,8 +23,9 @@
 - **נתונים** (מוזמנים, שאלות, תשובות, הגדרות, ברכות, תוכנית): Azure SQL. לוגיקת המשחק בפרוצדורות (`db/`).
 - **קבצים שהמנהל מעלה** (תמונות ברכות, קליפי קול): `/data/media` (`Media__Root`), מוגשים ב־`/media`.
 - **תמונות "מסע בזמן"**: `/data/photos` (`Photos__Root`), מוגשות רק בכתובת חתומה דרך `/api/photos/...`.
+- **קבצים שמוזמנים שולחים במשימות** (תמונה מוקטנת, הקלטה): `/data/submissions` (`Submissions__Root`), פרטיים, מוגשים רק בכתובת חתומה דרך `/api/submissions/{id}/media`.
 - `/data` הוא Azure Files, ולכן נשאר אחרי ריסטרט ואחרי העלאת גרסה. בלי ה־mount הקבצים היו נמחקים.
-- מקומית אותם קבצים נשמרים ב־`api/EinTova.Api/media/` וב־`api/EinTova.Api/photos-data/` (לא ב־git).
+- מקומית אותם קבצים נשמרים ב־`api/EinTova.Api/media/`, ב־`api/EinTova.Api/photos-data/` וב־`api/EinTova.Api/submissions-data/` (לא ב־git).
 
 ## העלאת גרסה (כך עשינו בכל פעם)
 1. `npm run build` ב־`web/` ו־`dotnet build` עוברים, ונבדק בטלפון וב־iPad mini.
