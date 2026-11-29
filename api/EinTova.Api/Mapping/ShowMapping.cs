@@ -25,6 +25,19 @@ public static class ShowMapping
         quiz.MapPost("/reveal", async (IShowService svc) => QuizResult(await svc.QuizRevealAsync()));
         quiz.MapPost("/auto", async (QuizAutoRequest r, IShowService svc) => QuizResult(await svc.QuizAutoAsync(r.On)));
 
+        // ברכה מסוימת על המסך, ונגינה (קריינות הפתיחה / סרטון)
+        show.MapPost("/greeting", async (ShowGreetingRequest r, IShowService svc) => Results.Ok(await svc.ShowGreetingAsync(r.GreetingId)));
+        show.MapPost("/media", async (ShowMediaRequest r, IShowService svc) =>
+            await svc.MediaAsync(r.Action) is { } snap ? Results.Ok(snap) : Results.BadRequest(new { status = "BadValue" }));
+
+        // פתיחת האירוע: קריינות, כותרת ושורות
+        show.MapGet("/opening", async (IShowService svc) => Results.Ok(await svc.GetOpeningAsync()));
+        show.MapPut("/opening", async (ShowOpeningRequest r, IShowService svc) =>
+        {
+            var res = await svc.SaveOpeningAsync(r);
+            return res.Status == "OK" ? Results.Ok(await svc.GetOpeningAsync()) : Results.BadRequest(res);
+        });
+
         show.MapPost("/winner", async (IShowService svc) =>
             await svc.AnnounceWinnerAsync() is { } snap ? Results.Ok(snap) : Results.BadRequest(new { status = "NoScores" }));
     }

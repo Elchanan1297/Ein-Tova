@@ -9,6 +9,10 @@ public sealed class ShowState
     QuizRun? quiz;
     DateTime changedAt = DateTime.UtcNow;
     int screens;
+    // נגינה (קריינות הפתיחה / סרטון ברכה): cue עולה בכל התחלה מחדש, paused = עצירה
+    int? greetingId;
+    bool paused;
+    int cue, greetingCue;
 
     /// <summary>פעולות החידון (שלט, מקלדת, טיימר אוטומטי) אחת בכל פעם</summary>
     public SemaphoreSlim QuizGate { get; } = new(1, 1);
@@ -18,7 +22,30 @@ public sealed class ShowState
 
     public void Set(string newScene, object? newWinner)
     {
-        lock (gate) { scene = newScene; winner = newWinner; changedAt = DateTime.UtcNow; }
+        lock (gate) { scene = newScene; winner = newWinner; greetingId = null; paused = false; cue++; changedAt = DateTime.UtcNow; }
+    }
+
+    /// <summary>ברכה מסוימת על המסך (null = מהראשונה), מתחילה לנגן</summary>
+    public void SetGreeting(int? id)
+    {
+        lock (gate) { scene = "greetings"; winner = null; greetingId = id; paused = false; greetingCue = ++cue; changedAt = DateTime.UtcNow; }
+    }
+
+    /// <summary>play / pause / restart. false = פעולה לא מוכרת</summary>
+    public bool Media(string action)
+    {
+        lock (gate)
+        {
+            switch (action)
+            {
+                case "play": paused = false; break;
+                case "pause": paused = true; break;
+                case "restart": paused = false; cue++; break;
+                default: return false;
+            }
+            changedAt = DateTime.UtcNow;
+            return true;
+        }
     }
 
     /// <summary>מצב חדש לחידון; showScene = לעבור גם לסצנת החידון</summary>
@@ -27,14 +54,14 @@ public sealed class ShowState
         lock (gate)
         {
             quiz = run;
-            if (showScene) { scene = "quiz"; winner = null; }
+            if (showScene && scene != "quiz") { scene = "quiz"; winner = null; greetingId = null; paused = false; cue++; }
             changedAt = DateTime.UtcNow;
         }
     }
 
     public object Snapshot()
     {
-        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload() };
+        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload(), greetingId, greetingCue, paused, cue };
     }
 
     public int ConnectedScreens => Volatile.Read(ref screens);

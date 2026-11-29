@@ -2,7 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-export type Scene = 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats';
+export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats';
+
+export type MediaAction = 'play' | 'pause' | 'restart';
+
+/** פתיחת האירוע: קובץ הקריינות, הכותרת, ושורות (מופרדות בשורה חדשה) */
+export interface ShowOpening {
+  audioUrl: string | null;
+  title: string;
+  lines: string | null;
+}
 
 export interface Winner {
   families: { name: string; displayScore: number; finished: number }[];
@@ -34,6 +43,14 @@ export interface ShowState {
   winner: Winner | null;
   changedAt: string;
   quiz: ShowQuiz | null;
+  /** ברכה שנבחרה בשלט (null = מהראשונה) */
+  greetingId: number | null;
+  /** ה־cue של הבחירה האחרונה בשלט (שווה ל־cue = הבחירה היא הפעולה האחרונה) */
+  greetingCue: number;
+  /** הקריינות / הסרטון עצורים */
+  paused: boolean;
+  /** עולה בכל התחלה מחדש של הנגינה */
+  cue: number;
 }
 
 /** שליטה במצגת (מנהל). המסך עצמו מקבל את השינויים ב־SignalR */
@@ -56,6 +73,24 @@ export class ShowApi {
 
   quizAuto(on: boolean): Promise<ShowState> {
     return firstValueFrom(this.http.post<ShowState>('/api/admin/show/quiz/auto', { on }));
+  }
+
+  /** ברכה מסוימת על המסך; סרטון מתחיל לנגן */
+  showGreeting(greetingId: number | null): Promise<ShowState> {
+    return firstValueFrom(this.http.post<ShowState>('/api/admin/show/greeting', { greetingId }));
+  }
+
+  /** הקריינות בפתיחה או הסרטון בברכות */
+  media(action: MediaAction): Promise<ShowState> {
+    return firstValueFrom(this.http.post<ShowState>('/api/admin/show/media', { action }));
+  }
+
+  opening(): Promise<ShowOpening> {
+    return firstValueFrom(this.http.get<ShowOpening>('/api/admin/show/opening'));
+  }
+
+  saveOpening(o: ShowOpening): Promise<ShowOpening> {
+    return firstValueFrom(this.http.put<ShowOpening>('/api/admin/show/opening', o));
   }
 
   /** מחשב את הזוכה עכשיו ומציג אותו. 400 NoScores אם עוד אף אחד לא סיים */

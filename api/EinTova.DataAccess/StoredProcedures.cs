@@ -81,4 +81,6 @@ internal static class StoredProcedures
     // חידון במצגת
     public const string GetShowQuiz = "usp_GetShowQuiz";
     public const string GetShowQuizStats = "usp_GetShowQuizStats";
+    public const string GetShowOpening = "usp_GetShowOpening";
+    public const string AdminSaveShowOpening = "usp_AdminSaveShowOpening";
 }

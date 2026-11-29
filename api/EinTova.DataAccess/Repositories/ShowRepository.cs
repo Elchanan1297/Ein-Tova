@@ -1,4 +1,5 @@
 using Dapper;
+using EinTova.Models.Admin;
 using EinTova.Models.Show;
 using Microsoft.Data.SqlClient;
 
@@ -17,4 +18,10 @@ internal sealed class ShowRepository(SqlConnection db) : RepositoryBase(db)
 
     public Task<ShowQuizStats> GetStatsAsync(int questionId) =>
         Db.QueryFirstAsync<ShowQuizStats>(StoredProcedures.GetShowQuizStats, new { QuestionId = questionId }, commandType: Sp);
+
+    public Task<ShowOpening> GetOpeningAsync() =>
+        Db.QueryFirstAsync<ShowOpening>(StoredProcedures.GetShowOpening, commandType: Sp);
+
+    public Task<SaveResult> SaveOpeningAsync(string json) =>
+        Db.QueryFirstAsync<SaveResult>(StoredProcedures.AdminSaveShowOpening, new { Json = json }, commandType: Sp);
 }

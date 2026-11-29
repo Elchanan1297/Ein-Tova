@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, effect, inject, signal } from '@angular/core';
 import { VoicePlayer } from '../../core/audio/voice-player';
 import { ShowApi } from './data/show-api';
 import { GreetingsScene } from './scenes/greetings-scene';
 import { LeaderboardScene } from './scenes/leaderboard-scene';
+import { OpeningScene } from './scenes/opening-scene';
 import { QuizScene } from './scenes/quiz-scene';
 import { StatsScene } from './scenes/stats-scene';
 import { WelcomeScene } from './scenes/welcome-scene';
@@ -11,12 +12,13 @@ import { ShowStore } from './show-store';
 
 /**
  * מסך המצגת (מחשב מחובר למקרן/טלוויזיה). מה שמוצג נשלט מהניהול, או מהמקלדת:
- * 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · W הכרזת זוכה · F מסך מלא
+ * 0 פתיחת האירוע (קריינות) · 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · W הכרזת זוכה · F מסך מלא
+ * רווח עצירה/המשך (קריינות או סרטון) · R מההתחלה
  * בחידון: ← השאלה הבאה · → הקודמת · Enter חשיפת התשובה · A אוטומטי
  */
 @Component({
   selector: 'app-show-page',
-  imports: [WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene],
+  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene],
   providers: [ShowStore],
   templateUrl: './show-page.html',
   styleUrl: './show-page.scss',
@@ -44,6 +46,12 @@ export default class ShowPage {
     });
   }
 
+  /** הפתיחה נבנית מחדש בכל "מההתחלה"; השאר רק כשהסצנה מתחלפת */
+  protected readonly sceneKey = computed(() => {
+    const s = this.show.state();
+    return s?.scene === 'opening' ? `opening:${s.cue}` : this.show.scene();
+  });
+
   private inQuiz(): boolean {
     return this.show.scene() === 'quiz';
   }
@@ -60,6 +68,15 @@ export default class ShowPage {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     try {
       switch (e.code) {
+        case 'Digit0': await this.api.setScene('opening'); break;
+        case 'Space': {
+          const scene = this.show.scene();
+          if (scene !== 'opening' && scene !== 'greetings') return;
+          e.preventDefault();
+          await this.api.media(this.show.state()?.paused ? 'play' : 'pause');
+          break;
+        }
+        case 'KeyR': if (this.show.scene() === 'opening' || this.show.scene() === 'greetings') await this.api.media('restart'); else return; break;
         case 'Digit1': await this.api.setScene('welcome'); break;
         case 'Digit2': await this.api.setScene('leaderboard'); break;
         case 'Digit3': await this.api.setScene('greetings'); break;

@@ -1,5 +1,7 @@
+using System.Text.Json;
 using EinTova.Business.Leaderboard;
 using EinTova.DataAccess.Repositories;
+using EinTova.Models.Admin;
 using EinTova.Models.Show;
 
 namespace EinTova.Business.Show;
@@ -23,6 +25,13 @@ public interface IShowService
     /// <summary>חשיפת התשובה עכשיו, בלי לחכות לסוף הזמן</summary>
     Task<object?> QuizRevealAsync();
     Task<object?> QuizAutoAsync(bool on);
+    /// <summary>ברכה מסוימת על המסך (סרטון מתחיל לנגן). null = מהראשונה</summary>
+    Task<object> ShowGreetingAsync(int? greetingId);
+    /// <summary>play / pause / restart לקריינות או לסרטון. null = פעולה לא מוכרת</summary>
+    Task<object?> MediaAsync(string action);
+    Task<ShowOpening> GetOpeningAsync();
+    Task<SaveResult> SaveOpeningAsync(ShowOpeningRequest req);
+
     /// <summary>נקרא מהטיימר ברקע: סוף זמן → חשיפה; במצב אוטומטי, אחרי החשיפה → השאלה הבאה</summary>
     Task QuizTickAsync();
 }
@@ -58,6 +67,25 @@ internal sealed class ShowService(ShowState state, ILeaderboardService leaderboa
         await notifier.StateAsync(state.Snapshot());
         return state.Snapshot();
     }
+
+    public async Task<object> ShowGreetingAsync(int? greetingId)
+    {
+        state.SetGreeting(greetingId);
+        await notifier.StateAsync(state.Snapshot());
+        return state.Snapshot();
+    }
+
+    public async Task<object?> MediaAsync(string action)
+    {
+        if (!state.Media(action)) return null;
+        await notifier.StateAsync(state.Snapshot());
+        return state.Snapshot();
+    }
+
+    public Task<ShowOpening> GetOpeningAsync() => repo.GetOpeningAsync();
+
+    public Task<SaveResult> SaveOpeningAsync(ShowOpeningRequest req) =>
+        repo.SaveOpeningAsync(JsonSerializer.Serialize(new { req.AudioUrl, req.Title, req.Lines }));
 
     public async Task<object?> QuizStartAsync()
     {

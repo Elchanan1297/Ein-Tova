@@ -3,7 +3,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@micros
 import { AdminSession } from '../../core/auth/admin-session';
 import { AdminGreeting, AdminVoiceClip, ContentApi } from '../admin/data/content-api';
 import { Leaderboard } from '../leaderboard/data/leaderboard-models';
-import { ShowState } from './data/show-api';
+import { ShowApi, ShowOpening, ShowState } from './data/show-api';
 
 /**
  * מצב המסך הגדול: חיבור SignalR שמקבל את הסצנה ואת לוח התוצאות.
@@ -12,10 +12,13 @@ import { ShowState } from './data/show-api';
 @Injectable()
 export class ShowStore {
   private readonly content = inject(ContentApi);
+  private readonly api = inject(ShowApi);
 
   readonly state = signal<ShowState | null>(null);
   readonly board = signal<Leaderboard | null>(null);
   readonly greetings = signal<AdminGreeting[]>([]);
+  /** פתיחת האירוע (קריינות, כותרת, שורות). null = עוד נטען */
+  readonly opening = signal<ShowOpening | null>(null);
   readonly connected = signal(false);
   readonly clockOffset = signal(0);
   readonly scene = computed(() => this.state()?.scene ?? 'welcome');
@@ -31,6 +34,13 @@ export class ShowStore {
       .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 3000 }) // באולם: מנסים שוב לנצח
       .build();
     this.hub.on('state', (s: ShowState) => {
+      // נכנסים לפתיחה: טוענים מחדש, אולי הועלתה קריינות חדשה
+      if (s.scene === 'opening' && this.state()?.scene !== 'opening') void this.loadOpening();
+      // נכנסים לברכות, או שנבחרה ברכה שעוד לא אצלנו: טוענים את הרשימה מחדש
+      if (s.scene === 'greetings' && (this.state()?.scene !== 'greetings'
+          || (s.greetingId !== null && !this.greetings().some((g) => g.greetingId === s.greetingId)))) {
+        void this.loadContent();
+      }
       // הפרש שעון השרת מהמחשב, כדי שהטיימר על המסך יתאים בדיוק לשרת
       if (s.quiz) this.clockOffset.set(Date.parse(s.quiz.serverNow) - Date.now() || 0);
       this.state.set(s);
@@ -61,6 +71,15 @@ export class ShowStore {
       } catch {
         await new Promise((r) => setTimeout(r, 3000));
       }
+    }
+  }
+
+  private async loadOpening(): Promise<void> {
+    this.opening.set(null);
+    try {
+      this.opening.set(await this.api.opening());
+    } catch {
+      this.opening.set({ audioUrl: null, title: 'ברוכים הבאים', lines: null });
     }
   }
 

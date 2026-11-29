@@ -2,11 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ConfigStore } from '../../../core/config/config-store';
 import { Icon, IconName } from '../../../shared/ui/icon/icon';
-import { Scene, ShowApi, ShowState } from '../../show/data/show-api';
+import { AdminGreeting, ContentApi, uploadError } from '../data/content-api';
+import { canPlayVideo } from '../../../shared/util/youtube';
+import { MediaAction, Scene, ShowApi, ShowState } from '../../show/data/show-api';
 
 const PHASES = { question: 'השאלה על המסך', reveal: 'התשובה נחשפה', done: 'החידון הסתיים' } as const;
 
 const SCENES: { scene: Exclude<Scene, 'winner'>; label: string; icon: IconName }[] = [
+  { scene: 'opening', label: 'פתיחת האירוע', icon: 'mic' },
   { scene: 'welcome', label: 'פתיחה', icon: 'home' },
   { scene: 'leaderboard', label: 'לוח תוצאות', icon: 'trophy' },
   { scene: 'greetings', label: 'ברכות', icon: 'play' },
@@ -24,6 +27,7 @@ const SCENES: { scene: Exclude<Scene, 'winner'>; label: string; icon: IconName }
 export default class ShowControl {
   private readonly api = inject(ShowApi);
   private readonly config = inject(ConfigStore);
+  private readonly content = inject(ContentApi);
   /** הסטטיסטיקות במסך נפתחות רק אחרי "סיום המשחק ופרסום" */
   protected readonly published = this.config.resultsPublished;
 
@@ -32,6 +36,23 @@ export default class ShowControl {
   protected readonly busy = signal(false);
   protected readonly confirmWinner = signal(false);
   protected readonly message = signal<{ ok: boolean; text: string } | null>(null);
+
+  // פתיחת האירוע
+  protected readonly audioUrl = signal<string | null>(null);
+  protected readonly title = signal('');
+  protected readonly lines = signal('');
+  protected readonly uploading = signal(false);
+  protected readonly savingOpening = signal(false);
+  protected readonly openingMessage = signal<{ ok: boolean; text: string } | null>(null);
+
+  // ברכות על המסך
+  protected readonly greetings = signal<AdminGreeting[]>([]);
+  protected readonly canPlay = canPlayVideo;
+  /** עצירה/המשך ומההתחלה: בפתיחה ובברכות */
+  protected readonly mediaOn = computed(() => {
+    const scene = this.state()?.scene;
+    return scene === 'opening' || scene === 'greetings';
+  });
 
   protected readonly currentLabel = computed(() => {
     const scene = this.state()?.scene;
@@ -54,6 +75,8 @@ export default class ShowControl {
 
   constructor() {
     void this.refresh();
+    void this.loadOpening();
+    void this.loadGreetings();
     this.config.reload();
     // אם המשחק הסתיים ופורסם ממסך אחר: כפתור הסטטיסטיקות נפתח תוך כמה שניות
     const configTimer = setInterval(() => this.config.reload(), 8000);
@@ -78,6 +101,70 @@ export default class ShowControl {
 
   protected async setScene(scene: Exclude<Scene, 'winner'>): Promise<void> {
     await this.run(() => this.api.setScene(scene));
+  }
+
+  protected async media(action: MediaAction): Promise<void> {
+    await this.run(() => this.api.media(action));
+  }
+
+  protected async showGreeting(id: number | null): Promise<void> {
+    await this.run(() => this.api.showGreeting(id));
+  }
+
+  protected async pickAudio(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.uploading.set(true);
+    try {
+      this.audioUrl.set(await this.content.uploadAudio(file));
+      await this.saveOpening('הקריינות עלתה ונשמרה.');
+    } catch (err) {
+      this.openingMessage.set({ ok: false, text: uploadError(err instanceof HttpErrorResponse ? err.error?.status : undefined) });
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  protected async removeAudio(): Promise<void> {
+    this.audioUrl.set(null);
+    await this.saveOpening('הקריינות הוסרה.');
+  }
+
+  protected async saveOpening(okText = 'נשמר.'): Promise<void> {
+    this.savingOpening.set(true);
+    try {
+      const o = await this.api.saveOpening({ audioUrl: this.audioUrl() ?? '', title: this.title(), lines: this.lines() });
+      this.fillOpening(o);
+      this.openingMessage.set({ ok: true, text: okText });
+    } catch {
+      this.openingMessage.set({ ok: false, text: 'השמירה נכשלה. השורות עד 400 תווים.' });
+    } finally {
+      this.savingOpening.set(false);
+    }
+  }
+
+  private async loadOpening(): Promise<void> {
+    try {
+      this.fillOpening(await this.api.opening());
+    } catch {
+      // אפשר עדיין להציג את הפתיחה בלי קריינות
+    }
+  }
+
+  private fillOpening(o: { audioUrl: string | null; title: string; lines: string | null }): void {
+    this.audioUrl.set(o.audioUrl);
+    this.title.set(o.title);
+    this.lines.set(o.lines ?? '');
+  }
+
+  private async loadGreetings(): Promise<void> {
+    try {
+      this.greetings.set((await this.content.list<AdminGreeting>('greetings')).filter((g) => g.isActive));
+    } catch {
+      // בלי רשימה: הכפתור "ברכות" עדיין עובד
+    }
   }
 
   protected async announce(): Promise<void> {

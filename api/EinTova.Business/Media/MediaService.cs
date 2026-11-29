@@ -8,7 +8,7 @@ namespace EinTova.Business.Media;
 public record MediaUploadResult(string Status, string? Url = null);
 
 /// <summary>
-/// קבצים שהמנהל מעלה: תמונות → WebP בשני גדלים (קידוד מחדש, כך שאין EXIF/מיקום), קול כמו שהוא.
+/// קבצים שהמנהל מעלה: תמונות → WebP בשני גדלים (קידוד מחדש, כך שאין EXIF/מיקום), קול כמו שהוא (עד 25MB, בשביל קריינות הפתיחה).
 /// שמות ייחודיים, ולכן מוגשים עם מטמון ארוך.
 /// </summary>
 public interface IMediaService
@@ -21,7 +21,7 @@ internal sealed class MediaService(IMediaStorage storage) : IMediaService
 {
     static readonly int[] ImageWidths = { 640, 1280 };
     static readonly string[] AudioTypes = { ".mp3", ".m4a", ".aac", ".ogg", ".wav" };
-    const long MaxImageBytes = 20 * 1024 * 1024, MaxAudioBytes = 8 * 1024 * 1024;
+    const long MaxImageBytes = 20 * 1024 * 1024, MaxAudioBytes = 25 * 1024 * 1024;
 
     public async Task<MediaUploadResult> UploadImageAsync(Stream file, long length)
     {
