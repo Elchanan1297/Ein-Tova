@@ -40,6 +40,10 @@ export default class ShowPage {
   private readonly document = inject(DOCUMENT);
 
   protected readonly started = signal(false);
+  /** המצגת הופעלה בחלון אחר (באותו מחשב): כאן הקול והסרטונים כבויים, כדי שלא ינגנו פעמיים */
+  protected readonly elsewhere = signal(false);
+  private readonly tabId = Math.random().toString(36).slice(2);
+  private readonly channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('eintova-show');
   /** הודעה קצרה בפינה: מה קרה אחרי מקש, או למה לא */
   protected readonly toast = signal<{ ok: boolean; text: string } | null>(null);
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -54,9 +58,22 @@ export default class ShowPage {
     sceneKeys(this.show.scene(), { musicPhase: this.show.state()?.music?.phase, hasNarration: !!this.narration() }),
   );
   private lastWinner: string | null = null;
+  private winnerTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearInterval(this.clock));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(this.clock);
+      clearTimeout(this.winnerTimer);
+      this.voice.stop();
+      this.channel?.close();
+    });
+    // חלון אחר לחץ "התחלת המצגת": הוא המסך, וכאן משתתקים
+    if (this.channel) this.channel.onmessage = (m: MessageEvent<{ claim?: string }>) => {
+      if (!m.data?.claim || m.data.claim === this.tabId || !this.started()) return;
+      this.started.set(false);
+      this.elsewhere.set(true);
+      this.voice.stop();
+    };
     // אבן דרך: החגיגה נשארת 10 שניות מעל כל סצנה
     effect(() => {
       if (!this.show.milestone()) return;
@@ -77,7 +94,8 @@ export default class ShowPage {
       }
       this.prevScene = s.scene;
       this.prevCue = s.cue;
-      if (sceneChanged || restart) untracked(() => this.narrationRun.update((n) => n + 1));
+      // כניסה לשלב מתחלפת מיד דרך sceneEntry; כאן רק "מההתחלה"
+      if (restart) untracked(() => this.narrationRun.update((n) => n + 1));
     });
     // בכל הכרזה חדשה: הקול של אבא (אם יש קליפ), עם תמלול. אם יש קריינות להכרזה: אחריה
     effect(() => {
@@ -85,7 +103,18 @@ export default class ShowPage {
       if (!this.started() || this.narrating() || s?.scene !== 'winner' || s.changedAt === this.lastWinner) return;
       this.lastWinner = s.changedAt;
       const clip = this.show.randomWinnerClip();
-      if (clip) setTimeout(() => void this.voice.playClip(clip.fileUrl, clip.transcript), 1200);
+      clearTimeout(this.winnerTimer);
+      if (clip) this.winnerTimer = setTimeout(() => {
+        if (this.show.scene() === 'winner' && this.lastWinner === this.show.state()?.changedAt) void this.voice.playClip(clip.fileUrl, clip.transcript);
+      }, 1200);
+    });
+    // יוצאים מההכרזה: הקול של אבא נעצר (לא ממשיך מתחת למסך הבא)
+    effect(() => {
+      if (this.show.scene() === 'winner') return;
+      untracked(() => {
+        clearTimeout(this.winnerTimer);
+        this.voice.stop();
+      });
     });
   }
 
@@ -106,10 +135,24 @@ export default class ShowPage {
   });
   /** עולה בכל כניסה לשלב / "מההתחלה": הקריינות נבנית מחדש */
   protected readonly narrationRun = signal(0);
+  /** עולה מיד בכל מעבר שלב (בלי לחכות ל־effect), כדי שלא תתנגן לרגע הקריינות של השלב הקודם */
+  private entry = 0;
+  private entryScene = '';
+  private readonly sceneEntry = computed(() => {
+    const scene = this.show.scene();
+    if (scene !== this.entryScene) {
+      this.entryScene = scene;
+      this.entry++;
+    }
+    return this.entry;
+  });
+  /** מזהה של הקריינות הנוכחית: שלב, "מההתחלה" והקובץ. מזהה חדש = נגן חדש (הקודם נעצר) */
+  protected readonly narrationKey = computed(() => `${this.sceneEntry()}:${this.narrationRun()}:${this.narration()?.audioUrl ?? ''}`);
+  protected readonly narrationDoneKey = signal('');
   /** הריצה שהקריינות שלה כבר נגמרה */
-  protected readonly narrationDoneRun = signal(-1);
+
   /** קריינות מתנגנת עכשיו: הברכות מחכות לה, והקול של אבא בהכרזה בא אחריה */
-  protected readonly narrating = computed(() => !!this.narration() && this.narrationDoneRun() !== this.narrationRun());
+  protected readonly narrating = computed(() => !!this.narration() && this.narrationDoneKey() !== this.narrationKey());
   private prevScene = '';
   private prevIntro = -1;
   private prevCue = -1;
@@ -146,6 +189,8 @@ export default class ShowPage {
   /** לחיצה אחת בתחילת הערב: מסך מלא ושחרור האודיו */
   protected start(): void {
     this.voice.unlock();
+    this.elsewhere.set(false);
+    this.channel?.postMessage({ claim: this.tabId });
     this.lastWinner = this.show.state()?.changedAt ?? null; // לא לנגן הכרזה ישנה
     this.started.set(true);
     void this.document.documentElement.requestFullscreen?.().catch(() => undefined);

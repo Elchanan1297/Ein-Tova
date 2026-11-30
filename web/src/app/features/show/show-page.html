@@ -15,7 +15,7 @@
       @case ('goal') { <app-goal-scene [data]="show.points()" /> }
       @case ('auction') { <app-auction-scene [data]="show.stage()" /> }
       @case ('raffle') { <app-raffle-scene [data]="show.stage()" [drawCue]="show.drawCue()" /> }
-      @case ('slide') { <app-slide-scene [slide]="show.slide()" [active]="started()" [paused]="show.state()?.paused ?? false" /> }
+      @case ('slide') { <app-slide-scene [slide]="show.slide()" [active]="started()" [paused]="(show.state()?.paused ?? false) || !started()" /> }
       @case ('music') { <app-music-scene [music]="show.state()?.music ?? null" [questions]="show.musicQuestions()" [active]="started()"
           [paused]="show.state()?.paused ?? false" [cue]="show.state()?.cue ?? 0" [clockOffset]="show.clockOffset()" /> }
       @case ('wall') { <app-wall-scene [data]="show.points()" [selectedId]="show.state()?.wallItemId ?? null" [selectCue]="show.state()?.wallCue ?? 0" /> }
@@ -26,10 +26,10 @@
 
 <!-- קריינות של השלב (אם הועלתה בניהול), עם כתובית -->
 @if (narration(); as n) {
-  @for (run of [narrationRun()]; track run) {
+  @for (run of [narrationKey()]; track run) {
     @if (narrating()) {
       <app-scene-narration [url]="n.audioUrl" [caption]="n.caption" [active]="started()" [paused]="show.state()?.paused ?? false"
-        (done)="narrationDoneRun.set(run)" />
+        (done)="narrationDoneKey.set(run)" />
     }
   }
 }
@@ -88,7 +88,8 @@
 
 @if (!started()) {
   <div class="start">
-    <button type="button" class="b lg gs press" (click)="start()">התחלת המצגת</button>
+    @if (elsewhere()) { <p class="elsewhere">המצגת פועלת בחלון אחר, אז כאן אין קול. כדי להשתמש בחלון הזה:</p> }
+    <button type="button" class="b lg gs press" (click)="start()">{{ elsewhere() ? 'המצגת בחלון הזה' : 'התחלת המצגת' }}</button>
     <p>מסך מלא וקול. שולטים מהשלט (ניהול, מצגת), או מהמקלדת כאן: <kbd>H</kbd> מראה את כל הקיצורים.</p>
   </div>
 }

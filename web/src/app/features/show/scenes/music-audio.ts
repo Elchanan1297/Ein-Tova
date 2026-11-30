@@ -21,6 +21,9 @@ export class MusicAudio {
   private cue: MusicCue | null = null;
   private stopTimer: ReturnType<typeof setTimeout> | undefined;
   private paused = false;
+  /** עולה בכל קטע חדש / עצירה: פעולה שהתחילה לפני כן ונגמרה מאוחר לא מנגנת */
+  private gen = 0;
+  private disposed = false;
   /** נקרא כשהניגון נכשל (קובץ חסר / תקול) */
   onError: (() => void) | null = null;
   /** נקרא כשהקטע הגיע לסוף */
@@ -38,38 +41,53 @@ export class MusicAudio {
 
   /** קטע חדש (או אותו קטע מההתחלה כשה־key השתנה). null = עצירה רכה */
   async play(cue: MusicCue | null): Promise<void> {
-    if (cue?.key === this.cue?.key) return;
+    if (this.disposed || cue?.key === this.cue?.key) return;
     this.cue = cue;
+    const gen = ++this.gen;
     clearTimeout(this.stopTimer);
+    this.stopTimer = undefined;
     if (!cue) {
       this.fadeOutAndPause();
       return;
     }
     this.ensureGraph();
-    if (this.el.src !== cue.src) this.el.src = cue.src;
-    await this.seek(cue.start);
+    // הקטע הקודם נעצר מיד: לא שומעים אותו בזמן שהחדש נטען
     this.ramp(0, 0);
-    if (!this.paused) await this.start();
+    this.el.pause();
+    const abs = new URL(cue.src, location.href).href;
+    if (this.el.src !== abs) this.el.src = abs;
+    await this.seek(cue.start);
+    if (gen !== this.gen || this.disposed) return; // בינתיים הגיע קטע אחר
+    if (!this.paused) await this.start(gen);
   }
 
   setPaused(paused: boolean): void {
     this.paused = paused;
-    if (!this.cue) return;
+    if (!this.cue || this.disposed) return;
     if (paused) this.el.pause();
-    else if (this.el.paused && this.el.currentTime < this.cue.start + this.cue.len - 0.1) void this.start();
+    else if (this.el.paused && this.el.currentTime < this.cue.start + this.cue.len - 0.1) void this.start(this.gen);
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.gen++;
+    this.cue = null;
     clearTimeout(this.stopTimer);
     this.el.pause();
     this.el.removeAttribute('src');
     void this.ctx?.close();
   }
 
-  private async start(): Promise<void> {
+  private async start(gen: number): Promise<void> {
     try {
       await this.ctx?.resume();
+      // בזמן ההמתנה: עצירה, קטע אחר או סגירת המסך
+      if (gen !== this.gen || this.paused || this.disposed) return;
       await this.el.play();
+      if (gen !== this.gen || this.paused || this.disposed) {
+        this.el.pause();
+        return;
+      }
       this.ramp(1, FADE_IN);
     } catch (e) {
       if ((e as Error)?.name !== 'AbortError') this.onError?.();
@@ -92,8 +110,9 @@ export class MusicAudio {
 
   private fadeOutAndPause(): void {
     if (this.el.paused) return;
+    const gen = this.gen;
     this.ramp(0, 0.6);
-    setTimeout(() => { if (!this.cue) this.el.pause(); }, 650);
+    setTimeout(() => { if (gen === this.gen) this.el.pause(); }, 650);
   }
 
   private seek(at: number): Promise<void> {
