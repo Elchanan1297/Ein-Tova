@@ -8,7 +8,6 @@ interface Tile {
   path: string;
   label: string;
   icon: IconName;
-  tone: 'gold' | 'blue' | 'plain';
   /** לכל רוחב השורה */
   wide?: boolean;
 }
@@ -27,23 +26,23 @@ export default class HomePage {
 
   // סדר ברשת RTL: משחק | תוכנית / ברכות | תוצאות
   protected readonly tiles = computed<Tile[]>(() => [
-    { path: '/game', label: `משחק ${this.factsCount() ?? ''} עובדות`, icon: 'sparkles', tone: 'plain' },
-    { path: '/program', label: 'תוכנית הערב', icon: 'calendar', tone: 'blue' },
-    { path: '/greetings', label: 'ברכות', icon: 'play', tone: 'gold' },
-    { path: '/leaderboard', label: 'משפחות ולוח תוצאות', icon: 'users', tone: 'plain' },
+    { path: '/game', label: `משחק ${this.factsCount() ?? ''} עובדות`, icon: 'sparkles' },
+    { path: '/program', label: 'תוכנית הערב', icon: 'calendar' },
+    { path: '/greetings', label: 'ברכות', icon: 'play' },
+    { path: '/leaderboard', label: 'משפחות ולוח תוצאות', icon: 'users' },
     // נקודות ומשימות (רק כשדלוק)
     ...(this.config.missionsEnabled()
-      ? [{ path: '/missions', label: 'משימות ונקודות', icon: 'flag', tone: 'gold', wide: true } satisfies Tile]
+      ? [{ path: '/missions', label: 'משימות ונקודות', icon: 'flag', wide: true } satisfies Tile]
       : this.config.pointsEnabled()
-        ? [{ path: '/me', label: 'הנקודות שלי', icon: 'coin', tone: 'gold', wide: true } satisfies Tile]
+        ? [{ path: '/me', label: 'הנקודות שלי', icon: 'coin', wide: true } satisfies Tile]
         : []),
     // הפיד המשפחתי: מה שאישרנו לפרסם מהמשימות
     ...(this.config.missionsEnabled()
-      ? [{ path: '/feed', label: 'מהמשפחה', icon: 'heart', tone: 'blue', wide: true } satisfies Tile]
+      ? [{ path: '/feed', label: 'מהמשפחה', icon: 'heart', wide: true } satisfies Tile]
       : []),
     // אחרי סיום המשחק
     ...(this.config.resultsPublished()
-      ? [{ path: '/results', label: 'תוצאות וסטטיסטיקות', icon: 'trophy', tone: 'gold', wide: true } satisfies Tile]
+      ? [{ path: '/results', label: 'תוצאות וסטטיסטיקות', icon: 'trophy', wide: true } satisfies Tile]
       : []),
   ]);
 }

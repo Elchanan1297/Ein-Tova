@@ -61,9 +61,8 @@
   text-align: center;
   color: var(--color-cream);
   text-decoration: none;
-
-  &[data-tone='gold'] { background-color: rgba(217, 182, 111, 0.16); }
-  &[data-tone='blue'] { background-color: rgba(96, 112, 190, 0.22); }
+  // גוון אחיד לכל האריחים (זכוכית חצות). הזהב רק בעיגול האייקון
+  background-color: rgba(47, 54, 89, 0.35);
 }
 
 .badge {

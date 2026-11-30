@@ -12,7 +12,6 @@
   @for (tile of tiles(); track tile.path; let i = $index) {
     <a
       class="tile lg press rise"
-      [attr.data-tone]="tile.tone"
       [class.wide]="tile.wide"
       [style.--d.s]="0.22 + i * 0.07"
       [routerLink]="tile.path"
