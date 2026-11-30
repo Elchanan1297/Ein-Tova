@@ -26,6 +26,7 @@ public static class ApplicationMappings
         app.MapPointsAdminEndpoints();
         app.MapEngagementEndpoints();
         app.MapAuctionsEndpoints();
+        app.MapMusicEndpoints();
 
         app.MapHub<ShowHub>("/hubs/show");
         app.MapHub<StateHub>("/hubs/state");

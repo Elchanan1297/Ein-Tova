@@ -8,6 +8,27 @@ export interface AdminOption {
   isCorrect: boolean;
 }
 
+/** Choice = שאלה רגילה במשחק; Audio = שאלה בגמר המוזיקלי (סבב חי, השמע רק במסך) */
+export type QuestionKind = 'Choice' | 'Audio';
+
+/** שדות השמע של שאלת גמר. זמנים בשניות; null = ברירת מחדל */
+export interface AudioFields {
+  audioUrl: string;
+  clipStartSec: number;
+  clipLenSec: number;
+  /** כמה שניות מתחילת הניגון עד שהתשובות נפתחות בטלפונים */
+  openAfterSec: number;
+  /** null = מכפיל ברירת המחדל מההגדרות */
+  multiplier: number | null;
+  /** null = אותו קובץ */
+  revealAudioUrl: string | null;
+  /** null = ממשיכים מסוף הקטע */
+  revealStartSec: number | null;
+  /** null = בלי ניגון אחרי החשיפה */
+  revealLenSec: number | null;
+  isFinale: boolean;
+}
+
 export interface AdminQuestion {
   questionId: number;
   sortOrder: number;
@@ -18,6 +39,8 @@ export interface AdminQuestion {
   isActive: boolean;
   /** כבר הוגשה לשחקן: אי אפשר למחוק, רק להשבית */
   inUse: boolean;
+  kind: QuestionKind;
+  audio: AudioFields | null;
   options: AdminOption[];
 }
 

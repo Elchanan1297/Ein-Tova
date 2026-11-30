@@ -2,10 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle' | 'slide';
+export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle' | 'slide' | 'music';
 
 /** שלבים שאפשר להוסיף להם קריינות (לפתיחה יש הגדרה משלה) */
-export type NarratableScene = 'welcome' | 'leaderboard' | 'greetings' | 'quiz' | 'winner' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle';
+export type NarratableScene = 'welcome' | 'leaderboard' | 'greetings' | 'quiz' | 'winner' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle' | 'music';
 
 /** סצנה שבוחרים בכפתור (זוכה ושקופית נבחרים בדרך משלהם) */
 export type PlainScene = Exclude<Scene, 'winner' | 'slide'>;
@@ -65,6 +65,69 @@ export interface ShowQuiz {
   stats: { answered: number; correct: number } | null;
 }
 
+export type MusicPhase = 'Idle' | 'Intro' | 'Asking' | 'Revealed';
+
+/**
+ * הגמר המוזיקלי במסך. הזמנים מה־DB ב־UTC בלי Z (לקרוא עם utcMs).
+ * options רק מרגע פתיחת התשובות; correctOptionId, fact ו־stats רק אחרי החשיפה.
+ */
+export interface ShowMusic {
+  enabled: boolean;
+  phase: MusicPhase;
+  seq: number;
+  phaseAt: string;
+  serverNow: string;
+  questionId: number | null;
+  position: number | null;
+  questionCount: number;
+  body: string | null;
+  imageUrl: string | null;
+  multiplier: number;
+  isFinale: boolean;
+  limitSec: number;
+  opensAt: string | null;
+  closesAt: string | null;
+  revealAt: string | null;
+  /** מושהה לפני הפתיחה: כמה נשאר עד שהתשובות נפתחות */
+  holdMs: number | null;
+  isOpen: boolean;
+  answered: number;
+  correctOptionId: number | null;
+  fact: string | null;
+  options: { optionId: number; body: string }[];
+  stats: { answered: number; correct: number; picks: { optionId: number; picked: number }[] } | null;
+}
+
+/** שאלת גמר למסך ולשלט: השמע, הקטעים והתשובה הנכונה (רק למנהל) */
+export interface MusicQuestion {
+  questionId: number;
+  position: number;
+  body: string;
+  imageUrl: string | null;
+  fact: string | null;
+  timeLimitSec: number;
+  audioUrl: string;
+  clipStartSec: number;
+  clipLenSec: number;
+  openAfterSec: number;
+  multiplier: number;
+  revealAudioUrl: string;
+  revealStartSec: number;
+  revealLenSec: number | null;
+  isFinale: boolean;
+  revealed: boolean;
+  answered: number;
+  options: { questionId: number; optionId: number; body: string; isCorrect: boolean }[];
+}
+
+export type MusicCommand = 'intro' | 'next' | 'pause' | 'resume' | 'replay' | 'reveal' | 'skip' | 'end';
+
+/** זמן מה־DB (UTC בלי Z) או מ־.NET (עם Z) → אלפיות שנייה */
+export function utcMs(s: string | null | undefined): number {
+  if (!s) return NaN;
+  return Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : s + 'Z');
+}
+
 export interface ShowState {
   scene: Scene;
   winner: Winner | null;
@@ -85,6 +148,8 @@ export interface ShowState {
   slideId?: number | null;
   /** עולה בכל שינוי בשקופיות או בקריינות בניהול: המסך טוען מחדש */
   contentCue?: number;
+  /** הגמר המוזיקלי (null = עוד לא נטען בשרת) */
+  music?: ShowMusic | null;
 }
 
 /** שליטה במצגת (מנהל). המסך עצמו מקבל את השינויים ב־SignalR */
@@ -155,6 +220,25 @@ export class ShowApi {
   /** שקופית על המסך (קריינות / סרטון מתחילים) */
   showSlide(slideId: number): Promise<ShowState> {
     return firstValueFrom(this.http.post<ShowState>('/api/admin/show/slide', { slideId }));
+  }
+
+  /** הגמר המוזיקלי: השאלות המוכנות (עם השמע והתשובה הנכונה) */
+  musicQuestions(): Promise<MusicQuestion[]> {
+    return firstValueFrom(this.http.get<MusicQuestion[]>('/api/admin/show/music/questions'));
+  }
+
+  /** הגמר על המסך (עובר לסצנה ומחזיר את המצב). 400 עם status כשלא בוצע */
+  music(command: MusicCommand | 'show'): Promise<ShowState> {
+    return firstValueFrom(this.http.post<ShowState>(`/api/admin/show/music${command === 'show' ? '' : '/' + command}`, null));
+  }
+
+  musicAsk(questionId: number): Promise<ShowState> {
+    return firstValueFrom(this.http.post<ShowState>('/api/admin/show/music/ask', { questionId }));
+  }
+
+  /** מוחק את תשובות הגמר של השאלה (שאלה תקולה) */
+  musicVoid(questionId: number): Promise<ShowState> {
+    return firstValueFrom(this.http.post<ShowState>('/api/admin/show/music/void', { questionId }));
   }
 
   /** מחשב את הזוכה עכשיו ומציג אותו. 400 NoScores אם עוד אף אחד לא סיים */

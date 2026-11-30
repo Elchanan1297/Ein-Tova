@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { VoicePlayer } from '../../core/audio/voice-player';
-import { ShowApi } from './data/show-api';
+import { MusicMedia } from './data/music-media';
+import { MusicCommand, ShowApi } from './data/show-api';
+import { MusicScene } from './scenes/music-scene';
 import { GoalScene } from './scenes/goal-scene';
 import { GreetingsScene } from './scenes/greetings-scene';
 import { WallScene } from './scenes/wall-scene';
@@ -22,11 +24,12 @@ import { ShowStore } from './show-store';
  * שקופיות משלכם (טקסט, תמונה, קריינות, סרטון): מהשלט בלבד
  * רווח עצירה/המשך (קריינות או סרטון) · R מההתחלה
  * בחידון: ← השאלה הבאה · → הקודמת · Enter חשיפת התשובה · A אוטומטי
+ * M הגמר המוזיקלי. בגמר: I מסך מעבר · ← השאלה הבאה · Enter חשיפה · רווח עצירה/המשך · R הקטע מההתחלה
  */
 @Component({
   selector: 'app-show-page',
-  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene, GoalScene, WallScene, AuctionScene, RaffleScene, SlideScene, SceneNarration],
-  providers: [ShowStore],
+  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene, GoalScene, WallScene, AuctionScene, RaffleScene, SlideScene, SceneNarration, MusicScene],
+  providers: [ShowStore, MusicMedia],
   templateUrl: './show-page.html',
   styleUrl: './show-page.scss',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -55,7 +58,13 @@ export default class ShowPage {
       const s = this.show.state();
       if (!s) return;
       const sceneChanged = s.scene !== this.prevScene;
-      const restart = !sceneChanged && s.cue !== this.prevCue && s.greetingCue !== s.cue && s.wallCue !== s.cue;
+      let restart = !sceneChanged && s.cue !== this.prevCue && s.greetingCue !== s.cue && s.wallCue !== s.cue;
+      // בגמר: "מההתחלה" שייך לשיר. הקריינות מתחילה רק בכל כניסה חדשה למסך המעבר
+      if (s.scene === 'music') {
+        const intro = s.music?.phase === 'Intro' ? s.music.seq : null;
+        restart = intro != null && intro !== this.prevIntro && !sceneChanged;
+        if (intro != null) this.prevIntro = intro;
+      }
       this.prevScene = s.scene;
       this.prevCue = s.cue;
       if (sceneChanged || restart) untracked(() => this.narrationRun.update((n) => n + 1));
@@ -81,6 +90,8 @@ export default class ShowPage {
   /** קריינות לשלב הנוכחי (לפתיחה ולשקופיות יש קריינות משלהן) */
   protected readonly narration = computed(() => {
     const scene = this.show.scene();
+    // בגמר: הקריינות רק במסך המעבר (נעצרת כשהשאלה הראשונה מתחילה)
+    if (scene === 'music' && this.show.state()?.music?.phase !== 'Intro') return null;
     return scene === 'opening' || scene === 'slide' ? null : (this.show.narrations().get(scene) ?? null);
   });
   /** עולה בכל כניסה לשלב / "מההתחלה": הקריינות נבנית מחדש */
@@ -90,6 +101,7 @@ export default class ShowPage {
   /** קריינות מתנגנת עכשיו: הברכות מחכות לה, והקול של אבא בהכרזה בא אחריה */
   protected readonly narrating = computed(() => !!this.narration() && this.narrationDoneRun() !== this.narrationRun());
   private prevScene = '';
+  private prevIntro = -1;
   private prevCue = -1;
 
   /** משימת בזק פעילה: פס קטן בתחתית המסך עם ספירה לאחור */
@@ -113,6 +125,14 @@ export default class ShowPage {
     return scene === 'opening' || scene === 'greetings' || scene === 'slide' || !!this.narration();
   }
 
+  private inMusic(): boolean {
+    return this.show.scene() === 'music';
+  }
+
+  private music(c: MusicCommand): Promise<unknown> {
+    return this.api.music(c);
+  }
+
   private inQuiz(): boolean {
     return this.show.scene() === 'quiz';
   }
@@ -128,7 +148,18 @@ export default class ShowPage {
   protected async onKey(e: KeyboardEvent): Promise<void> {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     try {
+      // בגמר: רווח ו־R שולטים בשיר (ועוצרים גם את השעון כשהתשובות עוד לא נפתחו)
+      if (this.inMusic()) {
+        switch (e.code) {
+          case 'Space': e.preventDefault(); await this.music(this.show.state()?.paused ? 'resume' : 'pause'); this.error.set(null); return;
+          case 'KeyR': await this.music('replay'); this.error.set(null); return;
+          case 'KeyI': await this.music('intro'); this.error.set(null); return;
+          case 'ArrowLeft': await this.music('next'); this.error.set(null); return;
+          case 'Enter': await this.music('reveal'); this.error.set(null); return;
+        }
+      }
       switch (e.code) {
+        case 'KeyM': await this.api.music('show'); break;
         case 'Digit0': await this.api.setScene('opening'); break;
         case 'Space': {
           if (!this.hasMedia()) return;
@@ -160,7 +191,7 @@ export default class ShowPage {
       }
       this.error.set(null);
     } catch {
-      this.error.set(e.code === 'KeyW' ? 'עוד אין משפחה שסיימה את המשחק.' : e.code === 'Digit4' ? 'אין שאלות פעילות.' : e.code === 'Digit5' ? 'הסטטיסטיקות יוצגו אחרי סיום המשחק בניהול.' : 'הפעולה נכשלה.');
+      this.error.set(e.code === 'ArrowLeft' && this.inMusic() ? 'אין עוד שאלות בגמר.' : e.code === 'KeyM' || e.code === 'KeyI' ? 'הגמר המוזיקלי כבוי (ניהול, שאלות).' : e.code === 'KeyW' ? 'עוד אין משפחה שסיימה את המשחק.' : e.code === 'Digit4' ? 'אין שאלות פעילות.' : e.code === 'Digit5' ? 'הסטטיסטיקות יוצגו אחרי סיום המשחק בניהול.' : 'הפעולה נכשלה.');
       setTimeout(() => this.error.set(null), 3000);
     }
   }

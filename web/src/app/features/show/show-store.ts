@@ -3,7 +3,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@micros
 import { AdminSession } from '../../core/auth/admin-session';
 import { AdminGreeting, AdminVoiceClip, ContentApi } from '../admin/data/content-api';
 import { Leaderboard } from '../leaderboard/data/leaderboard-models';
-import { ShowApi, ShowNarration, ShowOpening, ShowSlide, ShowState } from './data/show-api';
+import { MusicQuestion, ShowApi, ShowNarration, ShowOpening, ShowSlide, ShowState, utcMs } from './data/show-api';
 import { MilestonePayload, ShowPoints, ShowPointsApi, ShowStage } from './data/show-points';
 
 /**
@@ -40,6 +40,10 @@ export class ShowStore {
     return id == null ? null : (this.slides().find((x) => x.slideId === id) ?? null);
   });
 
+  /** שאלות הגמר המוזיקלי (עם השמע). נטענות כשנכנסים לגמר, וכששאלה שעוד לא אצלנו מופעלת */
+  readonly musicQuestions = signal<MusicQuestion[]>([]);
+  private musicLoading = false;
+
   private winnerClips: AdminVoiceClip[] = [];
   private destroyed = false;
   private readonly hub: HubConnection;
@@ -60,6 +64,11 @@ export class ShowStore {
       }
       // הפרש שעון השרת מהמחשב, כדי שהטיימר על המסך יתאים בדיוק לשרת
       if (s.quiz) this.clockOffset.set(Date.parse(s.quiz.serverNow) - Date.now() || 0);
+      if (s.music && s.scene === 'music') {
+        this.clockOffset.set(utcMs(s.music.serverNow) - Date.now() || 0);
+        const id = s.music.questionId;
+        if (this.state()?.scene !== 'music' || (id != null && !this.musicQuestions().some((q) => q.questionId === id))) void this.loadMusic();
+      }
       // שקופיות / קריינות השתנו בניהול, או שקופית שעוד לא אצלנו
       const prev = this.state();
       if ((prev && prev.contentCue !== s.contentCue)
@@ -82,6 +91,7 @@ export class ShowStore {
     this.hub.onreconnecting(() => this.connected.set(false));
     this.hub.onreconnected(() => {
       this.connected.set(true);
+      if (this.state()?.scene === 'music') void this.loadMusic();
       void this.loadShowContent();
       void this.loadPoints();
       void this.loadStage();
@@ -118,6 +128,18 @@ export class ShowStore {
       } catch {
         await new Promise((r) => setTimeout(r, 3000));
       }
+    }
+  }
+
+  async loadMusic(): Promise<void> {
+    if (this.musicLoading) return;
+    this.musicLoading = true;
+    try {
+      this.musicQuestions.set(await this.api.musicQuestions());
+    } catch {
+      // ננסה שוב בשינוי הבא
+    } finally {
+      this.musicLoading = false;
     }
   }
 

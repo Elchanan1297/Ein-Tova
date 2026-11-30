@@ -173,4 +173,18 @@ internal static class StoredProcedures
 
     // הפיד המשפחתי (026)
     public const string GetFamilyFeed = "usp_GetFamilyFeed";
+
+    // הגמר המוזיקלי (029)
+    public const string GetMusicLive = "usp_GetMusicLive";
+    public const string MusicGetQuestions = "usp_MusicGetQuestions";
+    public const string MusicIntro = "usp_MusicIntro";
+    public const string MusicAsk = "usp_MusicAsk";
+    public const string MusicHold = "usp_MusicHold";
+    public const string MusicReveal = "usp_MusicReveal";
+    public const string MusicEnd = "usp_MusicEnd";
+    public const string MusicVoid = "usp_MusicVoid";
+    public const string MusicSubmit = "usp_MusicSubmit";
+    public const string GetMusicStats = "usp_GetMusicStats";
+    public const string GetMusicSettings = "usp_GetMusicSettings";
+    public const string AdminSaveMusicSettings = "usp_AdminSaveMusicSettings";
 }

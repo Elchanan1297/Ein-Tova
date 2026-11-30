@@ -1,3 +1,4 @@
+using EinTova.Business.Music;
 using EinTova.Business.SaveTheDate;
 using Microsoft.AspNetCore.SignalR;
 
@@ -10,6 +11,8 @@ namespace EinTova.Api.Hubs;
 public sealed class StateHub(SaveTheDateGate gate) : Hub
 {
     public const string LockChanged = "LockChanged";
+    /// <summary>הגמר המוזיקלי השתנה (Seq בלבד): הטלפון מושך את /api/music/live</summary>
+    public const string MusicChanged = "MusicChanged";
 
     public override async Task OnConnectedAsync()
     {
@@ -23,4 +26,11 @@ public sealed class HubLockNotifier(IHubContext<StateHub> hub) : ILockNotifier
 {
     public Task LockChangedAsync(bool locked, CancellationToken ct = default) =>
         hub.Clients.All.SendAsync(StateHub.LockChanged, locked, ct);
+}
+
+/// <summary>המימוש של IMusicNotifier: "הגמר השתנה" לכל מי שמחובר ל־/hubs/state</summary>
+public sealed class HubMusicNotifier(IHubContext<StateHub> hub) : IMusicNotifier
+{
+    public Task ChangedAsync(int seq, CancellationToken ct = default) =>
+        hub.Clients.All.SendAsync(StateHub.MusicChanged, seq, ct);
 }

@@ -14,6 +14,7 @@ const STAGES: { scene: NarratableScene; label: string; icon: IconName }[] = [
   { scene: 'wall', label: 'קיר ברכות', icon: 'heart' },
   { scene: 'auction', label: 'מכירה פומבית', icon: 'trophy' },
   { scene: 'raffle', label: 'הגרלה', icon: 'gift' },
+  { scene: 'music', label: 'גמר מוזיקלי (מסך המעבר)', icon: 'music' },
   { scene: 'winner', label: 'הכרזת זוכה', icon: 'trophy' },
 ];
 

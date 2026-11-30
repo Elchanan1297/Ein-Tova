@@ -6,6 +6,7 @@ using EinTova.Business.Dashboard;
 using EinTova.Business.Game;
 using EinTova.Business.Leaderboard;
 using EinTova.Business.Media;
+using EinTova.Business.Music;
 using EinTova.Business.Phone;
 using EinTova.Business.Photos;
 using EinTova.Business.Points;
@@ -43,6 +44,7 @@ public static class BusinessRegistration
         services.AddScoped<PointsRepository>();
         services.AddScoped<EngagementRepository>();
         services.AddScoped<AuctionsRepository>();
+        services.AddScoped<MusicRepository>();
         return services;
     }
 
@@ -98,6 +100,12 @@ public static class BusinessRegistration
         services.AddScoped<IAuctionsService, AuctionsService>();
         services.AddScoped<IAuctionsAdminService, AuctionsAdminService>();
         services.AddHostedService<AuctionTicker>();
+
+        // הגמר המוזיקלי: מצב חי ב־DB (MusicLive), המסך מקבל ב־ShowHub והטלפונים "השתנה" ב־StateHub. IMusicNotifier נרשם ב־Api
+        services.AddSingleton<MusicState>();
+        services.AddScoped<IMusicService, MusicService>();
+        services.AddScoped<IMusicAdminService, MusicAdminService>();
+        services.AddHostedService<MusicTicker>();
         return services;
     }
 }

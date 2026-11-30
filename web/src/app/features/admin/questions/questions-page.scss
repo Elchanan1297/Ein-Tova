@@ -71,6 +71,119 @@
   background: rgba(255, 255, 255, 0.1);
 }
 
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  &.gold { background: rgba(217, 182, 111, 0.18); color: var(--color-gold); }
+  &.ok { color: var(--status-ok); }
+  &.bad { background: rgba(244, 164, 147, 0.14); color: var(--status-error); font-weight: 600; }
+  app-icon { width: 13px; height: 13px; }
+}
+
+.actions button:disabled { opacity: 0.5; cursor: default; }
+
+// טאבים (כמו בנקודות)
+.tabs {
+  position: sticky;
+  top: var(--admin-top-h, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 34, 53, 0.85);
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    color: rgba(248, 243, 234, 0.75);
+    app-icon { width: 17px; height: 17px; }
+    &[aria-selected='true'] { background: rgba(217, 182, 111, 0.2); color: var(--color-gold); }
+    &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+  }
+  .count { min-width: 22px; padding: 0 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 13px; text-align: center; }
+  @media (min-width: 1024px) { top: 0; }
+}
+
+// הגדרות הגמר
+.music-settings {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  &::after { content: none; }
+}
+.ms-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  h2 { margin: 0; font-size: 22px; color: var(--color-gold); }
+  p { margin: 6px 0 0; max-width: 60ch; color: rgba(248, 243, 234, 0.72); font-size: 14px; line-height: 1.5; }
+}
+.ms-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+  gap: 14px;
+  label { display: grid; gap: 6px; font-weight: 600; small { font-weight: 400; color: rgba(248, 243, 234, 0.6); } }
+  input {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--color-cream);
+    font: inherit;
+    font-size: 16px;
+    &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
+  }
+  .save { justify-self: start; min-height: 48px; padding: 0 28px; border-radius: var(--radius-pill); font-weight: 700; &:disabled { opacity: 0.5; } }
+}
+.ms-note { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: rgba(248, 243, 234, 0.6); app-icon { width: 15px; height: 15px; flex: none; } }
+
+// מתג (כמו בהגדרות)
+.switch-row { display: flex; align-items: center; gap: 12px; flex: none; }
+.switch-state { font-weight: 700; color: rgba(248, 243, 234, 0.75); }
+.music-settings:has(input.switch:checked) .switch-state { color: var(--status-ok); }
+input.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 34px;
+  margin: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: background-color 0.25s;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    inset-inline-start: 3px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--color-cream);
+    transition: inset-inline-start 0.3s var(--motion-ease-out, ease);
+  }
+  &:checked { background: var(--color-gold); &::before { inset-inline-start: 29px; background: #1e2235; } }
+  &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+}
+
+@media (max-width: 600px) {
+  .ms-head { flex-direction: column; }
+}
+
 .tools { display: flex; gap: 4px; }
 
 .tool {

@@ -1,0 +1,92 @@
+@let mm = music();
+@let ph = phase();
+<section class="card lg music">
+  <div class="m-head">
+    <h2><app-icon name="music" /> גמר מוזיקלי</h2>
+    @if (questions(); as qs) { <span class="sub">{{ revealedCount() }} מתוך {{ qs.length }} נחשפו</span> }
+  </div>
+
+  @if (mm && !mm.enabled) {
+    <p class="off"><app-icon name="alert" /> הגמר כבוי. מדליקים ב<a routerLink="/admin/questions">שאלות</a>, טאב "גמר מוזיקלי".</p>
+  } @else {
+    <p>השיר מתנגן רק במסך באולם. התשובות נפתחות בטלפונים בזמן שנקבע לכל שאלה, וכשהזמן נגמר התשובה נחשפת לבד.</p>
+
+    <div class="now" [class.live]="onScreen()">
+      <strong>{{ phaseLabel() }}</strong>
+      @if (mm?.questionId && onScreen()) {
+        <span>שאלה {{ mm!.position }} מתוך {{ mm!.questionCount }} · ענו {{ mm!.answered }}</span>
+        @if (clock(); as c) { <span class="clock">{{ c }}</span> }
+        @if (current(); as q) { <p class="q">{{ q.body }}</p> }
+        @if (correctBody(); as c) { <p class="answer">התשובה: <b>{{ c }}</b> <small>(רק אצלך)</small></p> }
+        @if (ph === 'Revealed' && mm!.stats; as s) { <p class="answer">{{ s.correct }} מתוך {{ s.answered }} צדקו</p> }
+      }
+    </div>
+
+    <div class="nav">
+      @if (!onScreen() || ph === 'Idle') {
+        <button type="button" class="b lg press" [disabled]="busy()" (click)="command('intro')"><app-icon name="sparkles" /> מסך המעבר</button>
+        <button type="button" class="b lg gs press" [disabled]="busy()" (click)="command(onScreen() ? 'next' : 'show')">
+          <app-icon name="play" /> {{ onScreen() ? 'השאלה הראשונה' : 'הצגה במסך' }}
+        </button>
+      } @else if (ph === 'Intro') {
+        <button type="button" class="b lg gs press wide" [disabled]="busy()" (click)="command('next')"><app-icon name="play" /> מתחילים: שאלה ראשונה</button>
+      } @else if (ph === 'Asking') {
+        @if (state()?.paused) {
+          <button type="button" class="b lg gs press" [disabled]="busy()" (click)="command('resume')"><app-icon name="play" /> המשך</button>
+        } @else {
+          <button type="button" class="b lg press" [disabled]="busy()" (click)="command('pause')"><app-icon name="pause" /> השהיה</button>
+        }
+        <button type="button" class="b lg press" [disabled]="busy()" (click)="command('replay')"><app-icon name="restart" /> מההתחלה</button>
+        <button type="button" class="b lg gs press wide" [disabled]="busy()" (click)="command('reveal')"><app-icon name="check-circle" /> חשיפת התשובה</button>
+      } @else {
+        @if (state()?.paused) {
+          <button type="button" class="b lg press" [disabled]="busy()" (click)="command('resume')"><app-icon name="play" /> המשך השיר</button>
+        } @else {
+          <button type="button" class="b lg press" [disabled]="busy()" (click)="command('pause')"><app-icon name="pause" /> עצירת השיר</button>
+        }
+        <button type="button" class="b lg press" [disabled]="busy()" (click)="command('replay')"><app-icon name="restart" /> שוב מההתחלה</button>
+        <button type="button" class="b lg gs press wide" [disabled]="busy()" (click)="command('next')">
+          <app-icon name="play" /> {{ mm?.isFinale ? 'עוד שאלה (אחרי שאלת הסיום)' : 'השאלה הבאה' }}
+        </button>
+      }
+    </div>
+
+    @if (onScreen() && (ph === 'Asking' || ph === 'Revealed')) {
+      <div class="tools">
+        <button type="button" class="b press danger" [disabled]="busy()" (click)="skip()">
+          {{ confirm() === 'skip' ? 'בטוח? התשובות לשאלה הזו יימחקו' : 'דילוג (שאלה תקולה)' }}
+        </button>
+        <button type="button" class="b press" [disabled]="busy()" (click)="command('end')">סיום הגמר</button>
+      </div>
+    }
+    @if (mm?.isFinale && ph === 'Revealed' && onScreen()) {
+      <p class="tip">שאלת הסיום נחשפה. כשהשירה נגמרת, "הכרזת זוכה" למטה.</p>
+    }
+
+    @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+
+    @if (questions(); as qs) {
+      @if (!qs.length) {
+        <p class="sub">אין שאלות מוכנות לגמר. מוסיפים ב<a routerLink="/admin/questions">שאלות</a>.</p>
+      }
+      <ol class="q-list" role="list">
+        @for (q of qs; track q.questionId) {
+          <li [class.on]="onScreen() && mm?.questionId === q.questionId" [class.done]="q.revealed">
+            <span class="pos">{{ q.position }}</span>
+            <div class="main">
+              <p class="body">{{ q.body }} @if (q.isFinale) { <span class="chip">סיום</span> }</p>
+              <p class="meta">✓ {{ correctOf(q) }} · ×{{ q.multiplier }} · נפתח אחרי {{ q.openAfterSec }} שנ׳ @if (q.answered) { · ענו {{ q.answered }} }</p>
+            </div>
+            @if (q.revealed) {
+              <button type="button" class="b press small" [disabled]="busy()" (click)="voidAnswers(q)">
+                {{ confirm() === 'void:' + q.questionId ? 'למחוק את התשובות?' : 'ביטול תשובות' }}
+              </button>
+            } @else {
+              <button type="button" class="b press small gs" [disabled]="busy() || (mm?.enabled === false)" (click)="ask(q)"><app-icon name="play" /> הפעלה</button>
+            }
+          </li>
+        }
+      </ol>
+    }
+  }
+</section>

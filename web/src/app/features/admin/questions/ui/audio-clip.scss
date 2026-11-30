@@ -1,0 +1,100 @@
+:host { display: block; }
+
+.clip {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(10, 13, 28, 0.3);
+}
+
+.top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: #1e2235;
+  app-icon { width: 20px; height: 20px; }
+}
+
+.time { font-variant-numeric: tabular-nums; color: rgba(248, 243, 234, 0.8); }
+
+.seg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(217, 182, 111, 0.16);
+  color: var(--color-gold);
+  font-weight: 700;
+  app-icon { width: 16px; height: 16px; }
+}
+
+.track {
+  position: relative;
+  height: 28px;
+  input[type='range'] { position: relative; width: 100%; height: 28px; margin: 0; accent-color: var(--color-gold); background: transparent; }
+}
+
+// הקטע הנבחר, מתחת לפס
+.region {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  border-radius: 6px;
+  background: rgba(217, 182, 111, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(217, 182, 111, 0.7);
+  pointer-events: none;
+}
+
+.marks { display: flex; gap: 8px; flex-wrap: wrap; }
+.marks button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+}
+
+.nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  align-items: end;
+  gap: 10px;
+  label { display: grid; gap: 4px; font-weight: 600; small { font-weight: 400; color: rgba(248, 243, 234, 0.6); } }
+  input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--color-cream);
+    font: inherit;
+    font-size: 16px;
+    &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
+  }
+}
+
+.range-text { margin: 0; padding-bottom: 12px; color: rgba(248, 243, 234, 0.7); font-variant-numeric: tabular-nums; }
+
+.err, .warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+  app-icon { width: 16px; height: 16px; flex: none; margin-top: 3px; }
+}
+.err { color: var(--status-error); }
+.warn { color: var(--status-warn); }
+
+.none { margin: 0; color: rgba(248, 243, 234, 0.6); }

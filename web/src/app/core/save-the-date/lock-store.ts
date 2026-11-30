@@ -28,6 +28,13 @@ export class LockStore {
   readonly lockedOut = computed(() => this.locked() && !this.admin.isLoggedIn());
   /** הפרש בין שעון השרת למכשיר, לספירה לאחור מדויקת גם כשהשעון בטלפון לא נכון */
   readonly clockOffset = signal(0);
+  /**
+   * אותו חיבור ל־/hubs/state משמש גם לגמר המוזיקלי: MusicChanged(seq) עולה בכל שינוי בגמר,
+   * ו־MusicStore מושך את המצב שלו (בלי חיבור נוסף לכל טלפון)
+   */
+  readonly musicSeq = signal(0);
+  /** החיבור חי (אחרת ה־MusicStore בודק לבד בתדירות גבוהה יותר) */
+  readonly hubConnected = signal(false);
 
   private watching = false;
 
@@ -103,9 +110,19 @@ export class LockStore {
     hub.on('LockChanged', (locked: boolean) => {
       if (locked !== this.locked()) void this.refresh();
     });
+    hub.on('MusicChanged', (seq: number) => this.musicSeq.set(seq));
+    hub.onreconnecting(() => this.hubConnected.set(false));
+    hub.onreconnected(() => {
+      this.hubConnected.set(true);
+      this.musicSeq.update((n) => n + 1_000_000); // אולי הוחמץ שינוי: למשוך שוב
+    });
     // אחרי ניתוק ארוך: מתחברים שוב, ובינתיים ה־polling מכסה
-    hub.onclose(() => setTimeout(start, 15000));
-    const start = () => hub.start().catch(() => setTimeout(start, 15000));
+    hub.onclose(() => {
+      this.hubConnected.set(false);
+      setTimeout(start, 15000);
+    });
+    const start = () =>
+      hub.start().then(() => this.hubConnected.set(true)).catch(() => setTimeout(start, 15000));
     start();
   }
 }

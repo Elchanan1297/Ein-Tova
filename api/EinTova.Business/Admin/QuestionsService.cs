@@ -20,7 +20,12 @@ internal sealed class QuestionsService(QuestionsRepository repo) : IQuestionsSer
         var byQuestion = options.ToLookup(o => o.QuestionId);
         return questions.Select(q => new
         {
-            q.QuestionId, q.SortOrder, q.Body, q.ImageUrl, q.Fact, q.TimeLimitSec, q.IsActive, q.InUse,
+            q.QuestionId, q.SortOrder, q.Body, q.ImageUrl, q.Fact, q.TimeLimitSec, q.IsActive, q.InUse, q.Kind,
+            audio = q.Kind == "Audio" ? new
+            {
+                q.AudioUrl, q.ClipStartSec, q.ClipLenSec, q.OpenAfterSec, q.Multiplier,
+                q.RevealAudioUrl, q.RevealStartSec, q.RevealLenSec, q.IsFinale,
+            } : null,
             options = byQuestion[q.QuestionId].Select(o => new { o.OptionId, o.Body, o.IsCorrect }),
         });
     }

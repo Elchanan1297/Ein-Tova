@@ -19,6 +19,8 @@ public sealed class ShowState
     // שקופית משלכם שמוצגת, ו־contentCue שעולה בכל שינוי בשקופיות או בקריינות (המסך טוען מחדש)
     int? slideId;
     int contentCue;
+    // הגמר המוזיקלי: המצב האחרון (MusicState.Payload), נשלח למסך עם כל שינוי
+    object? music;
 
     /// <summary>פעולות החידון (שלט, מקלדת, טיימר אוטומטי) אחת בכל פעם</summary>
     public SemaphoreSlim QuizGate { get; } = new(1, 1);
@@ -72,6 +74,17 @@ public sealed class ShowState
         }
     }
 
+    /// <summary>מצב חדש לגמר המוזיקלי; showScene = לעבור גם לסצנת הגמר</summary>
+    public void SetMusic(object? payload, bool showScene)
+    {
+        lock (gate)
+        {
+            music = payload;
+            if (showScene && scene != "music") { scene = "music"; winner = null; greetingId = null; wallItemId = null; slideId = null; cue++; }
+            changedAt = DateTime.UtcNow;
+        }
+    }
+
     /// <summary>מצב חדש לחידון; showScene = לעבור גם לסצנת החידון</summary>
     public void SetQuiz(QuizRun? run, bool showScene)
     {
@@ -85,7 +98,7 @@ public sealed class ShowState
 
     public object Snapshot()
     {
-        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload(), greetingId, greetingCue, paused, cue, wallItemId, wallCue, slideId, contentCue };
+        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload(), music, greetingId, greetingCue, paused, cue, wallItemId, wallCue, slideId, contentCue };
     }
 
     public int ConnectedScreens => Volatile.Read(ref screens);

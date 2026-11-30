@@ -16,6 +16,9 @@ public class DashboardSummary
     public bool IsOpen { get; init; }
     public bool Published { get; init; }
     public DateTime? LastAnswerAt { get; init; }
+    /// <summary>הגמר המוזיקלי: כמה ענו בו, וכמה תשובות</summary>
+    public int MusicPlayers { get; init; }
+    public int MusicAnswers { get; init; }
 }
 
 public class DashboardFamily
@@ -34,6 +37,7 @@ public class DashboardFamily
     public int Correct { get; init; }
     public decimal CorrectPct { get; init; }
     public decimal? AvgSec { get; init; }
+    public int MusicScore { get; init; }
 }
 
 public class DashboardPlayer
@@ -52,6 +56,9 @@ public class DashboardPlayer
     public decimal? AvgSec { get; init; }
     public bool ViaPhone { get; init; }
     public DateTime? LastAnswerAt { get; init; }
+    /// <summary>Score = GameScore + MusicScore</summary>
+    public int GameScore { get; init; }
+    public int MusicScore { get; init; }
 }
 
 public class DashboardQuestion
@@ -66,6 +73,8 @@ public class DashboardQuestion
     public string? FastestName { get; init; }
     public string? FastestFamily { get; init; }
     public decimal? FastestSec { get; init; }
+    /// <summary>Choice | Audio (שאלת גמר)</summary>
+    public string Kind { get; init; } = "Choice";
 }
 
 public record DashboardData(DashboardSummary Summary, List<DashboardFamily> Families, List<DashboardPlayer> Players, List<DashboardQuestion> Questions);

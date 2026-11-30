@@ -1,0 +1,47 @@
+@if (src(); as url) {
+  <div class="clip" role="group" [attr.aria-label]="label()">
+    <audio #audio [src]="url" preload="metadata"
+           (loadedmetadata)="onMeta(audio)" (timeupdate)="onTime(audio)"
+           (play)="playing.set(true)" (pause)="playing.set(false)" (ended)="playing.set(false)"
+           (error)="failed.set(true)"></audio>
+
+    <div class="top">
+      <button type="button" class="b play press" [attr.aria-label]="playing() ? 'עצירה' : 'השמעה'" (click)="toggle()">
+        <app-icon [name]="playing() ? 'pause' : 'play'" />
+      </button>
+      <span class="time" aria-live="off">{{ fmt(current()) }} / {{ fmt(duration()) }}</span>
+      <button type="button" class="b seg press" (click)="playSegment()">
+        <app-icon name="play" /> השמעת הקטע
+      </button>
+    </div>
+
+    <div class="track">
+      <span class="region" [style.inset-inline-start.%]="regionStart()" [style.width.%]="regionWidth()"></span>
+      <input type="range" min="0" [max]="duration() || 0" step="0.1" [value]="current()"
+             (input)="seek($any($event.target).value)" aria-label="מיקום בשיר" />
+    </div>
+
+    <div class="marks">
+      <button type="button" class="b press" (click)="markStart()">התחלה כאן</button>
+      <button type="button" class="b press" (click)="markEnd()">סוף כאן</button>
+    </div>
+
+    <div class="nums">
+      <label>התחלה <small>שניות</small>
+        <input type="number" min="0" step="0.5" inputmode="decimal" [value]="start()" (change)="setStart($any($event.target).value)" />
+      </label>
+      <label>אורך <small>שניות</small>
+        <input type="number" min="1" [max]="maxLen()" step="0.5" inputmode="decimal" [value]="len()" (change)="setLen($any($event.target).value)" />
+      </label>
+      <p class="range-text">{{ fmt(start()) }} עד {{ fmt(end()) }}</p>
+    </div>
+
+    @if (failed()) {
+      <p class="err" role="alert"><app-icon name="alert" /> הקובץ לא נטען. כדאי להעלות אותו שוב.</p>
+    } @else if (overflow()) {
+      <p class="warn" role="status"><app-icon name="alert" /> הקטע ארוך מהשיר ({{ fmt(duration()) }}). השמע ייעצר בסוף השיר.</p>
+    }
+  </div>
+} @else {
+  <p class="none">עוד לא הועלה קובץ.</p>
+}

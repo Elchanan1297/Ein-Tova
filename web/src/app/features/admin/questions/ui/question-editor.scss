@@ -189,6 +189,124 @@ textarea, input[type='text'], input[type='number'], input[type='url'] {
   strong { color: var(--color-gold); font-family: var(--font-display); }
 }
 
+// ---------- שאלת גמר ----------
+h2 { display: flex; align-items: center; gap: 8px; }
+.kind-icon { width: 22px; height: 22px; color: var(--color-gold); }
+
+.audio-box {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(217, 182, 111, 0.25);
+  border-radius: 18px;
+  background: rgba(217, 182, 111, 0.05);
+  h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; color: var(--color-gold); app-icon { width: 20px; height: 20px; } }
+}
+.hint { margin: -6px 0 0; color: rgba(248, 243, 234, 0.65); font-size: 14px; }
+
+.file-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.file {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: rgba(248, 243, 234, 0.7);
+}
+.upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  cursor: pointer;
+  app-icon { width: 18px; height: 18px; }
+  &.busy { pointer-events: none; opacity: 0.7; }
+  &:focus-within { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+}
+
+.reveal-box { display: grid; gap: 10px; padding-inline-start: 14px; border-inline-start: 2px solid rgba(217, 182, 111, 0.3); }
+.seg-choice { display: flex; flex-wrap: wrap; gap: 8px 18px; .check { font-weight: 500; } }
+
+.check.finale {
+  align-items: flex-start;
+  span { display: grid; gap: 2px; }
+  small { font-weight: 400; color: rgba(248, 243, 234, 0.6); }
+  input { margin-top: 3px; }
+}
+.warn.small { padding: 8px 10px; font-size: 13px; }
+.reveal-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; .link { color: var(--color-cream); text-decoration: underline; font-weight: 700; } }
+
+// תצוגה מקדימה של שאלת גמר
+.steps {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  button {
+    flex: 1;
+    // .b יורש יישור לימין (RTL): כאן הטקסט במרכז הכפתור
+    display: grid;
+    place-items: center;
+    text-align: center;
+    min-height: 34px;
+    padding-inline: 10px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(248, 243, 234, 0.7);
+    &[aria-selected='true'] { background: rgba(217, 182, 111, 0.2); color: var(--color-gold); }
+  }
+}
+.pm-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font: 700 14px / 1.3 var(--font-display);
+  color: var(--color-gold);
+}
+.mult { padding: 1px 8px; border-radius: 999px; background: rgba(217, 182, 111, 0.2); font-family: var(--font-body); font-size: 12px; }
+.pq.wait {
+  justify-items: center;
+  min-height: 150px;
+  padding: 16px 12px;
+  text-align: center;
+  small { color: rgba(248, 243, 234, 0.65); }
+}
+// גלי קול (בלי קול)
+.eq {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: 34px;
+  i {
+    width: 6px;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--color-gold);
+    transform-origin: bottom;
+    animation: eq 1.1s ease-in-out infinite;
+    &:nth-child(2) { animation-delay: -0.3s; }
+    &:nth-child(3) { animation-delay: -0.6s; }
+    &:nth-child(4) { animation-delay: -0.15s; }
+    &:nth-child(5) { animation-delay: -0.45s; }
+  }
+}
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eq i { animation: none; transform: scaleY(0.6); }
+}
+
 @media (max-width: 760px) {
   .layout { grid-template-columns: 1fr; }
   .preview { max-width: 300px; justify-self: center; width: 100%; }

@@ -5,6 +5,7 @@ import { Icon, IconName } from '../../../shared/ui/icon/icon';
 import { AdminGreeting, ContentApi, uploadError } from '../data/content-api';
 import { canPlayVideo } from '../../../shared/util/youtube';
 import { MediaAction, PlainScene, ShowApi, ShowState } from '../../show/data/show-api';
+import { MusicPanel } from './ui/music-panel';
 import { NarrationsPanel } from './ui/narrations-panel';
 import { SlidesPanel } from './ui/slides-panel';
 
@@ -25,7 +26,7 @@ const SCENES: { scene: PlainScene; label: string; icon: IconName }[] = [
 /** שלט למצגת: מה מוצג עכשיו במסך הגדול, והכרזת זוכה. עובד גם מהטלפון. */
 @Component({
   selector: 'app-show-control',
-  imports: [Icon, NarrationsPanel, SlidesPanel],
+  imports: [Icon, NarrationsPanel, SlidesPanel, MusicPanel],
   templateUrl: './show-control.html',
   styleUrl: './show-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +60,8 @@ export default class ShowControl {
   /** עצירה/המשך ומההתחלה: בפתיחה, בברכות, בשקופית, ובכל שלב עם קריינות */
   protected readonly mediaOn = computed(() => {
     const scene = this.state()?.scene ?? '';
+    // בגמר יש עצירה ו"מההתחלה" משלו (בכרטיס הגמר)
+    if (scene === 'music') return false;
     return scene === 'opening' || scene === 'greetings' || scene === 'slide' || this.narrated().has(scene);
   });
 
@@ -66,6 +69,7 @@ export default class ShowControl {
     const scene = this.state()?.scene;
     if (scene === 'quiz') return 'חידון';
     if (scene === 'slide') return 'שקופית';
+    if (scene === 'music') return 'גמר מוזיקלי';
     return scene === 'winner' ? 'הכרזת זוכה' : (SCENES.find((s) => s.scene === scene)?.label ?? '');
   });
   protected readonly winnerNames = computed(() => {

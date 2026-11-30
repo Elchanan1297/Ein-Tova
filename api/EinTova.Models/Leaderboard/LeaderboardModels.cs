@@ -13,6 +13,8 @@ public class FamilyScore
     public string RankBy { get; init; } = "Total";
     /// <summary>זמן מענה ממוצע בשניות (שובר שוויון). null = אין מדידה</summary>
     public decimal? AvgSec { get; init; }
+    /// <summary>מתוך TotalScore: הנקודות מהגמר המוזיקלי</summary>
+    public int MusicScore { get; init; }
 }
 
 public class TopPlayer
@@ -22,6 +24,9 @@ public class TopPlayer
     public int Score { get; init; }
     public int Total { get; init; }
     public decimal? AvgSec { get; init; }
+    /// <summary>Score = GameScore (משחק רגיל) + MusicScore (גמר)</summary>
+    public int GameScore { get; init; }
+    public int MusicScore { get; init; }
 }
 
 public record LeaderboardData(List<FamilyScore> Families, List<TopPlayer> Top);

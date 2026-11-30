@@ -1,0 +1,81 @@
+@let mm = m();
+@let ph = phase();
+
+<!-- רקע: תווים עדינים שעולים לאט -->
+<div class="notes" aria-hidden="true">
+  @for (n of notes; track $index) { <span [style.--i]="$index">{{ n }}</span> }
+</div>
+
+@if (ph === 'Intro' || ph === 'Idle' || !mm) {
+  <div class="intro">
+    <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="kicker rise">הגמר המוזיקלי</p>
+    <h1 class="title rise" style="--d: 0.1s">פסקול חייו של אבא</h1>
+    <p class="subtitle rise" style="--d: 0.25s">שבעים שנה של חיים, זיכרונות ומנגינות</p>
+    <canvas #waves class="waves intro-waves rise" style="--d: 0.35s" aria-hidden="true"></canvas>
+    <p class="text rise" style="--d: 0.45s">עד עכשיו בדקנו כמה אתם מכירים את אבא. עכשיו נראה אם אתם מכירים גם את המנגינות שבליבו.</p>
+    <p class="mult rise" style="--d: 0.6s">כל תשובה נכונה שווה <b>×{{ mm?.multiplier ?? 2 }}</b> נקודות</p>
+    @if (ph === 'Intro') {
+      <p class="count rise" style="--d: 0.75s" aria-live="polite">
+        @if (introLeft() > 0) { מתחילים בעוד <b>{{ introLeft() }}</b> } @else { מוכנים? }
+      </p>
+    }
+    @if (readyText(); as r) { <p class="ready">{{ r }}</p> }
+  </div>
+} @else {
+  @for (k of [mm.questionId]; track k) {
+    <header class="top">
+      <span class="progress rise">שאלה {{ mm.position }} מתוך {{ mm.questionCount }} @if (mm.isFinale) { · שאלת הסיום }</span>
+      <span class="chip rise">×{{ mm.multiplier }}</span>
+      @if (ph === 'Asking' && mm.isOpen) {
+        <div class="timer rise"><app-timer-ring [seconds]="secondsLeft()" [limit]="mm.limitSec" /></div>
+      }
+    </header>
+
+    @if (ph === 'Asking') {
+      <div class="ask">
+        <p class="kicker rise">מזהים את המנגינה?</p>
+        <h1 class="question rise" style="--d: 0.08s">{{ mm.body }}</h1>
+        <canvas #waves class="waves rise" style="--d: 0.15s" aria-hidden="true"></canvas>
+        @if (mm.holdMs != null) {
+          <p class="status rise">רגע, ממשיכים מיד</p>
+        } @else if (opensIn(); as s) {
+          <p class="status rise">התשובות ייפתחו בטלפונים בעוד <b>{{ s }}</b></p>
+        }
+      </div>
+    } @else {
+      <div class="reveal" [class.finale]="mm.isFinale">
+        @if (mm.isFinale) { <p class="kicker rise">שרים יחד עם אבא</p> } @else { <p class="kicker rise">התשובה</p> }
+        <h1 class="song rise" style="--d: 0.1s">{{ correct()?.body }}</h1>
+        <canvas #waves class="waves small rise" style="--d: 0.2s" aria-hidden="true"></canvas>
+        @if (mm.fact) { <p class="fact lg rise" style="--d: 0.3s">{{ mm.fact }}</p> }
+        <div class="burst" aria-hidden="true">@for (n of notes; track $index) { <span [style.--i]="$index">{{ n }}</span> }</div>
+      </div>
+    }
+
+    @if (options().length) {
+      <ol class="options" role="list" [class.revealed]="ph === 'Revealed'">
+        @for (o of options(); track o.optionId; let i = $index) {
+          <li class="option lg rise" [style.--d.s]="0.1 + 0.07 * i"
+              [class.correct]="optionClass(o.optionId) === 'correct'" [class.wrong]="optionClass(o.optionId) === 'wrong'">
+            <span class="letter">{{ letters[i] }}</span>
+            <span class="text">{{ o.body }}</span>
+            @if (ph === 'Revealed' && picked(o.optionId) != null) { <span class="pct">{{ picked(o.optionId) }}%</span> }
+          </li>
+        }
+      </ol>
+    }
+
+    <footer class="foot">
+      @if (ph === 'Asking') {
+        <p class="answered" aria-live="polite">ענו: <b>{{ mm.answered }}</b></p>
+      } @else if (pct() != null) {
+        <p class="answered rise">{{ pct() }}% ענו נכון, מתוך {{ mm.stats!.answered }}</p>
+      }
+    </footer>
+  }
+}
+
+@if (audioFailed()) {
+  <p class="audio-error" role="status">השמע לא התנגן. אפשר לנסות "מההתחלה" או לדלג.</p>
+}

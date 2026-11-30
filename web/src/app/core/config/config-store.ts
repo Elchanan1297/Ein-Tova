@@ -12,6 +12,8 @@ export interface PublicConfig {
   voiceChance: number;
   /** המנהל סיים את המשחק: הדשבורדים גלויים לכולם */
   resultsPublished?: boolean;
+  /** הגמר המוזיקלי דלוק (בניהול) */
+  musicEnabled?: boolean;
   /** נקודות ומשימות. כבוי כברירת מחדל; כשכבוי אין ניווט ואין קריאות */
   points?: PointsFlags;
 }
@@ -48,6 +50,7 @@ export class ConfigStore {
   readonly config = computed(() => this.resource.value() ?? null);
   readonly factsLabelCount = computed(() => this.config()?.factsLabelCount ?? null);
   readonly resultsPublished = computed(() => this.config()?.resultsPublished === true);
+  readonly musicEnabled = computed(() => this.config()?.musicEnabled === true);
   readonly pointsEnabled = computed(() => this.config()?.points?.pointsEnabled === true);
   readonly missionsEnabled = computed(() => this.config()?.points?.missionsEnabled === true);
   readonly currencyName = computed(() => this.config()?.points?.currencyName || 'נקודות טובות');

@@ -77,7 +77,7 @@ internal sealed class ShowService(ShowState state, ILeaderboardService leaderboa
     public async Task<object?> AnnounceWinnerAsync()
     {
         var board = await leaderboard.GetAsync(fresh: true);
-        var first = board.Families.Where(f => f.Rnk == 1 && f.Finished > 0).ToList();
+        var first = board.Families.Where(f => f.Rnk == 1 && (f.Finished > 0 || f.MusicScore > 0)).ToList();
         if (first.Count == 0) return null;
         state.Set(Scenes.Winner, new { families = first.Select(f => new { f.Name, f.DisplayScore, f.Finished }), rankBy = first[0].RankBy });
         await notifier.StateAsync(state.Snapshot());

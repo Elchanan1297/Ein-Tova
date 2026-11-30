@@ -1,7 +1,9 @@
 using EinTova.Business.Dashboard;
+using EinTova.Business.Music;
 using EinTova.Business.SaveTheDate;
 using EinTova.DataAccess.Repositories;
 using EinTova.Models.Auth;
+using EinTova.Models.Music;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace EinTova.Business.Phone;
@@ -10,6 +12,7 @@ namespace EinTova.Business.Phone;
 /// המשחק בטלפון כשר, דרך שלוחת API בימות המשיח. כל הקשה = בקשה אחת, וימות שולחת בכל בקשה
 /// את כל מה שהוקש עד עכשיו בשיחה. לכן לכל שאלה משתנה משלה (a1, a2...), וכך יודעים מה כבר נענה.
 /// החוקים (ניסיון אחד, טיימר בשרת, ניקוד) הם אותן פרוצדורות של האפליקציה; בטלפון יש זמן נוסף (IvrExtraSec).
+/// בזמן הגמר המוזיקלי (מסך מעבר, שאלה או חשיפה) הגמר קודם למשחק: השיר באולם, והתשובות מוקראות כאן (משתנה m{QuestionId}).
 /// </summary>
 public interface IPhoneGameService
 {
@@ -18,7 +21,8 @@ public interface IPhoneGameService
 }
 
 internal sealed class PhoneGameService(
-    AuthRepository auth, GameRepository game, SettingsRepository settings, SaveTheDateGate gate, IMemoryCache cache, DashboardSignal dashboard)
+    AuthRepository auth, GameRepository game, SettingsRepository settings, SaveTheDateGate gate, IMemoryCache cache, DashboardSignal dashboard,
+    IMusicService music)
     : IPhoneGameService
 {
     const int PhoneTries = 3;
@@ -36,6 +40,8 @@ internal sealed class PhoneGameService(
 
         if (await gate.IsLockedAsync())
             return Yemot.Bye(["המשחק עוד לא נפתח", "נשמח לשמוע אתכם בערב עצמו", Thanks]);
+
+        if (await FinaleAsync(p, guest) is { } finale) return finale;
 
         await game.PhoneJoinAttemptAsync(guest.GuestId);
         var (head, options) = await game.NextQuestionAsync(guest.GuestId);
@@ -90,6 +96,74 @@ internal sealed class PhoneGameService(
         (head, options) = await game.NextQuestionAsync(guest.GuestId);
         if ((string)head.Status != "InProgress") return Yemot.Bye([.. feedback, Thanks]);
         return AskQuestion(p, Q((object)head), options, feedback);
+    }
+
+    /// <summary>
+    /// הגמר המוזיקלי. null = אין גמר פעיל עכשיו (ממשיכים למשחק הרגיל).
+    /// בין השלבים מחכים על הקו (משתנה mw שנשאל כל פעם מחדש) ובודקים שוב; הודעה ארוכה נשמעת פעם אחת לכל שלב.
+    /// </summary>
+    async Task<string?> FinaleAsync(IReadOnlyDictionary<string, string> p, GuestDto guest)
+    {
+        var live = await music.LiveAsync(guest.GuestId);
+        var s = live.State;
+        if (!s.Enabled || s.Phase == MusicPhases.Idle) return null;
+
+        if (s.Phase == MusicPhases.Intro)
+            return Wait(p, $"i{s.Seq}", ["הגמר המוזיקלי, פסקול חייו של אבא", "הקשיבו למנגינה באולם, ותענו מכאן",
+                $"תשובה נכונה שווה {s.Multiplier} נקודות", "הישארו על הקו"], ["הגמר מתחיל עוד רגע"], wait: 6);
+
+        var qid = s.QuestionId!.Value;
+        if (s.Phase == MusicPhases.Revealed)
+        {
+            var said = new List<string>();
+            if (s.MyOptionId is not null)
+            {
+                said.Add(s.MyIsCorrect == true ? $"נכון, קיבלתם {s.MyPoints} נקודות" : "לא נכון");
+                if (live.Options.FirstOrDefault(o => o.OptionId == s.CorrectOptionId) is { } correct) said.Add($"התשובה הנכונה, {correct.Body}");
+                if (!string.IsNullOrWhiteSpace(s.Fact)) said.Add(s.Fact);
+                said.Add($"בגמר צברתם {s.MyMusicScore} נקודות");
+            }
+            said.Add("ממתינים לשאלה הבאה");
+            return Wait(p, $"r{s.Seq}", said, ["ממתינים לשאלה הבאה"], wait: 8);
+        }
+
+        // שאלה פתוחה
+        if (s.MyOptionId is not null)
+            return Wait(p, $"a{s.Seq}", ["התשובה נקלטה", "התוצאה תוצג באולם"], ["ממתינים לתשובה"], wait: 6);
+        if (!s.IsOpen)
+            return Wait(p, $"q{s.Seq}", ["שאלת הגמר", "המנגינה מתנגנת באולם", "התשובות ייפתחו עוד רגע"], ["עוד רגע"], wait: 2);
+
+        var before = new List<string>();
+        if (Get(p, $"m{qid}") is { } digit)
+        {
+            if (int.TryParse(digit, out var d) && d >= 1 && d <= live.Options.Count)
+            {
+                var status = await music.AnswerAsync(guest.GuestId, qid, live.Options[d - 1].OptionId, viaPhone: true);
+                if (status is "OK" or "AlreadyAnswered")
+                    return Wait(p, $"a{s.Seq}", ["התשובה נקלטה", "התוצאה תוצג באולם"], ["ממתינים לתשובה"], wait: 6);
+                if (status == "Closed")
+                    return Wait(p, $"c{s.Seq}", ["הזמן נגמר"], ["ממתינים לתשובה"], wait: 6);
+            }
+            before.Add("לא שמענו הקשה");
+        }
+        else before.AddRange([$"שאלת הגמר {s.Position} מתוך {s.QuestionCount}", s.Body ?? ""]);
+        for (var i = 0; i < live.Options.Count; i++) before.Add($"{i + 1}, {live.Options[i].Body}");
+        before.Add("הקישו את מספר התשובה");
+        var digits = string.Concat(Enumerable.Range(1, live.Options.Count));
+        return Yemot.Read(before, $"m{qid}", min: 1, max: 1, wait: WaitSec, digits: digits);
+    }
+
+    /// <summary>המתנה על הקו: first נשמע פעם אחת לכל מפתח (שלב), ואחר כך רק again. אחרי wait שניות ימות פונה שוב</summary>
+    string Wait(IReadOnlyDictionary<string, string> p, string once, List<string> first, List<string> again, int wait)
+    {
+        var parts = again;
+        if (CallKey(p) is { } key)
+        {
+            var k = $"{key}:m:{once}";
+            if (!cache.TryGetValue(k, out _)) { cache.Set(k, true, TimeSpan.FromHours(1)); parts = first; }
+        }
+        else parts = first;
+        return Yemot.Read(parts, "mw", min: 1, max: 1, wait: wait, digits: "1");
     }
 
     /// <summary>לפי המספר שממנו מתקשרים; אם לא מוכר, מבקשים להקיש את מספר הטלפון של המוזמן (עד 3 פעמים)</summary>

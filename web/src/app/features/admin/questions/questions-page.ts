@@ -2,12 +2,44 @@ import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDragPlaceholder, CdkDropList, m
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Icon } from '../../../shared/ui/icon/icon';
-import { AdminQuestion, QuestionsApi } from '../data/questions-api';
+import { MusicApi, MusicSettings } from '../data/music-api';
+import { AdminQuestion, QuestionKind, QuestionsApi } from '../data/questions-api';
+import { formatSec } from './ui/audio-clip';
 import { QuestionEditor } from './ui/question-editor';
 import { QuestionImport } from './ui/question-import';
 import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 
-/** רשימת השאלות: גרירה לשינוי סדר, עריכה, השבתה/מחיקה, ייבוא. */
+type Tab = 'game' | 'music';
+const TAB_KEY = 'eintova.questionsTab';
+
+/** תוצאת בדיקת קובץ שמע: אורך, או מה לא בסדר */
+interface FileCheck {
+  ok: boolean;
+  text: string;
+}
+
+/** בודק שקובץ נטען בדפדפן ומחזיר את האורך שלו בשניות (null = לא נטען תוך 15 שניות) */
+function probeAudio(url: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    const a = new Audio();
+    const done = (v: number | null) => {
+      clearTimeout(timer);
+      a.removeAttribute('src');
+      a.load();
+      resolve(v);
+    };
+    const timer = setTimeout(() => done(null), 15000);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => done(isFinite(a.duration) ? a.duration : null);
+    a.onerror = () => done(null);
+    a.src = url;
+  });
+}
+
+/**
+ * השאלות בשני טאבים: המשחק הרגיל (גרירה, עריכה, השבתה/מחיקה, ייבוא),
+ * והגמר המוזיקלי (הדלקה והגדרות, שאלות שמע, בדיקת קבצים). הסדר נשמר לכל טאב בנפרד.
+ */
 @Component({
   selector: 'app-questions-page',
   imports: [EyeLoader, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, Icon, QuestionEditor, QuestionImport],
@@ -17,6 +49,21 @@ import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 })
 export default class QuestionsPage {
   private readonly api = inject(QuestionsApi);
+  private readonly musicApi = inject(MusicApi);
+
+  protected readonly tab = signal<Tab>(readTab());
+  protected readonly kind = computed<QuestionKind>(() => (this.tab() === 'music' ? 'Audio' : 'Choice'));
+  /** השאלות של הטאב הנוכחי, לפי הסדר */
+  protected readonly visible = computed(() => this.questions()?.filter((q) => q.kind === this.kind()) ?? null);
+  protected readonly musicCount = computed(() => this.questions()?.filter((q) => q.kind === 'Audio').length ?? 0);
+
+  protected readonly music = signal<MusicSettings | null>(null);
+  protected readonly musicDraft = signal<MusicSettings | null>(null);
+  protected readonly musicSaving = signal(false);
+  protected readonly musicDirty = computed(() => JSON.stringify(this.music()) !== JSON.stringify(this.musicDraft()));
+  protected readonly checks = signal<Record<number, FileCheck>>({});
+  protected readonly checking = signal(false);
+  protected readonly fmt = formatSec;
 
   protected readonly questions = signal<AdminQuestion[] | null>(null);
   protected readonly loadFailed = signal(false);
@@ -26,10 +73,80 @@ export default class QuestionsPage {
   protected readonly confirmDelete = signal<number | null>(null);
   protected readonly notice = signal<{ ok: boolean; text: string } | null>(null);
 
-  protected readonly activeCount = computed(() => this.questions()?.filter((q) => q.isActive).length ?? 0);
+  protected readonly activeCount = computed(() => this.visible()?.filter((q) => q.isActive).length ?? 0);
 
   constructor() {
     void this.load();
+    void this.loadMusic();
+  }
+
+  protected setTab(t: Tab): void {
+    this.tab.set(t);
+    this.confirmDelete.set(null);
+    try {
+      localStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* בלי אחסון: הטאב לא נזכר */
+    }
+  }
+
+  protected async loadMusic(): Promise<void> {
+    try {
+      const s = await this.musicApi.settings();
+      this.music.set(s);
+      this.musicDraft.set({ ...s });
+    } catch {
+      /* בלי הגדרות: הכרטיס לא מוצג */
+    }
+  }
+
+  protected patchMusic<K extends keyof MusicSettings>(k: K, v: MusicSettings[K]): void {
+    this.musicDraft.update((d) => (d ? { ...d, [k]: v } : d));
+  }
+
+  protected async saveMusic(): Promise<void> {
+    const d = this.musicDraft();
+    if (!d) return;
+    if (!(d.defaultMultiplier >= 1 && d.defaultMultiplier <= 10) || !(d.ivrExtraSec >= 0 && d.ivrExtraSec <= 120)) {
+      this.say(false, 'מכפיל 1 עד 10, וזמן נוסף 0 עד 120 שניות.');
+      return;
+    }
+    this.musicSaving.set(true);
+    try {
+      const s = await this.musicApi.saveSettings(d);
+      this.music.set(s);
+      this.musicDraft.set({ ...s });
+      this.say(true, s.enabled ? 'הגמר המוזיקלי פעיל.' : 'ההגדרות נשמרו.');
+    } catch {
+      this.say(false, 'שמירת ההגדרות נכשלה.');
+    } finally {
+      this.musicSaving.set(false);
+    }
+  }
+
+  /** טוען כל קובץ שמע בדפדפן (כמו במסך באולם) ובודק שהקטע לא חורג מאורך השיר */
+  protected async checkFiles(): Promise<void> {
+    const list = this.visible()?.filter((q) => q.audio) ?? [];
+    this.checking.set(true);
+    this.checks.set({});
+    const results = await Promise.all(
+      list.map(async (q) => {
+        const a = q.audio!;
+        const len = await probeAudio(a.audioUrl);
+        let check: FileCheck;
+        if (len == null) check = { ok: false, text: 'הקובץ לא נטען' };
+        else if (a.clipStartSec + a.clipLenSec > len + 0.05) check = { ok: false, text: `הקטע חורג מהשיר (${formatSec(len)})` };
+        else check = { ok: true, text: `תקין (${formatSec(len)})` };
+        if (check.ok && a.revealLenSec != null && a.revealAudioUrl) {
+          if ((await probeAudio(a.revealAudioUrl)) == null) check = { ok: false, text: 'הקובץ שאחרי החשיפה לא נטען' };
+        }
+        return [q.questionId, check] as const;
+      }),
+    );
+    this.checks.set(Object.fromEntries(results));
+    this.checking.set(false);
+    const bad = results.filter(([, c]) => !c.ok).length;
+    this.say(!bad, bad === 1 ? 'קובץ אחד צריך טיפול.' : bad ? `${bad} קבצים צריכים טיפול.` : 'כל הקבצים תקינים.');
   }
 
   protected async load(): Promise<void> {
@@ -45,12 +162,14 @@ export default class QuestionsPage {
     return q.options.find((o) => o.isCorrect)?.body ?? '';
   }
 
+  /** הגרירה משנה רק את הסדר בתוך הטאב (המשחק והגמר מסודרים כל אחד לחוד) */
   protected async drop(event: CdkDragDrop<AdminQuestion[]>): Promise<void> {
-    const list = this.questions();
+    const list = this.visible();
     if (!list || event.previousIndex === event.currentIndex) return;
     const next = [...list];
     moveItemInArray(next, event.previousIndex, event.currentIndex);
-    this.questions.set(next); // מיד על המסך, ושמירה ברקע
+    const others = this.questions()?.filter((q) => q.kind !== this.kind()) ?? [];
+    this.questions.set([...others, ...next]); // מיד על המסך, ושמירה ברקע
     try {
       await this.api.reorder(next.map((q) => q.questionId));
     } catch {
@@ -100,5 +219,13 @@ export default class QuestionsPage {
   private say(ok: boolean, text: string): void {
     this.notice.set({ ok, text });
     setTimeout(() => this.notice.set(null), 3500);
+  }
+}
+
+function readTab(): Tab {
+  try {
+    return localStorage.getItem(TAB_KEY) === 'music' ? 'music' : 'game';
+  } catch {
+    return 'game';
   }
 }

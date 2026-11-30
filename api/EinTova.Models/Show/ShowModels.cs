@@ -11,9 +11,11 @@ public static class Scenes
     public const string Auction = "auction", Raffle = "raffle";
     /// <summary>שקופית משלכם (טקסט, תמונה, קריינות או סרטון). נבחרת דרך ShowSlideAsync</summary>
     public const string Slide = "slide";
-    public static readonly string[] All = { Welcome, Leaderboard, Greetings, Winner, Quiz, Stats, Opening, Goal, Wall, Auction, Raffle, Slide };
+    /// <summary>הגמר המוזיקלי "פסקול חייו של אבא". נשלט דרך /api/admin/show/music</summary>
+    public const string Music = "music";
+    public static readonly string[] All = { Welcome, Leaderboard, Greetings, Winner, Quiz, Stats, Opening, Goal, Wall, Auction, Raffle, Slide, Music };
     /// <summary>שלבים שאפשר להוסיף להם קריינות (לפתיחה יש הגדרה משלה)</summary>
-    public static readonly string[] Narratable = { Welcome, Leaderboard, Greetings, Quiz, Winner, Stats, Goal, Wall, Auction, Raffle };
+    public static readonly string[] Narratable = { Welcome, Leaderboard, Greetings, Quiz, Winner, Stats, Goal, Wall, Auction, Raffle, Music };
 }
 
 /// <summary>שאלה בחידון של המצגת, עם התשובות והנכונה (רק בשרת; המסך מקבל את הנכונה רק בחשיפה)</summary>

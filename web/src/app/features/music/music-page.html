@@ -1,0 +1,122 @@
+@let st = s();
+@let v = view();
+
+<header class="head rise">
+  <span class="kicker"><app-icon name="music" /> הגמר המוזיקלי</span>
+  @if (st && (v === 'listening' || v === 'answer' || v === 'sent' || v === 'timeup' || v === 'revealed')) {
+    <span class="meta">שאלה {{ st.position }} מתוך {{ st.questionCount }} · ×{{ st.multiplier }}</span>
+  }
+</header>
+
+@if (music.offline()) {
+  <p class="offline" role="status"><app-icon name="alert" /> אין חיבור. מנסים שוב לבד, התשובה שלכם שמורה.</p>
+}
+
+@switch (v) {
+  @case ('loading') {
+    <div class="center"><app-eye-loader [size]="72" label="טוען" /></div>
+  }
+
+  @case ('idle') {
+    <section class="panel lg rise">
+      <span class="badge"><app-icon name="music" /></span>
+      <h1>פסקול חייו של אבא</h1>
+      @if (st?.myMusicScore) {
+        <p>הגמר הסתיים. צברתם בו <b>{{ st!.myMusicScore }}</b> נקודות.</p>
+        <a class="b lg gs press cta" routerLink="/leaderboard">ללוח התוצאות</a>
+      } @else {
+        <p>הגמר המוזיקלי יתחיל באולם. כשהוא מתחיל, המסך הזה יתעדכן לבד.</p>
+      }
+    </section>
+  }
+
+  @case ('intro') {
+    <section class="intro rise">
+      <span class="eq big" aria-hidden="true">@for (i of [1,2,3,4,5,6,7]; track i) { <i></i> }</span>
+      <h1>פסקול חייו של אבא</h1>
+      <p class="sub">שבעים שנה של חיים, זיכרונות ומנגינות</p>
+      <p>עד עכשיו בדקנו כמה אתם מכירים את אבא. עכשיו נראה אם אתם מכירים גם את המנגינות שבליבו.</p>
+      <p class="mult">כל תשובה נכונה שווה <b>×{{ st!.multiplier }}</b> נקודות</p>
+      <p class="how">הקשיבו למנגינה באולם, וענו כאן. בטלפון אין קול.</p>
+      <p class="count" aria-live="polite">@if (introLeft() > 0) { מתחילים בעוד <b>{{ introLeft() }}</b> } @else { מוכנים? }</p>
+    </section>
+  }
+
+  @case ('listening') {
+    <section class="panel lg rise listening">
+      <span class="eq big" aria-hidden="true">@for (i of [1,2,3,4,5,6,7]; track i) { <i></i> }</span>
+      <h2>המנגינה מתנגנת באולם</h2>
+      <p class="q">{{ st!.body }}</p>
+      @if (st!.holdMs != null) {
+        <p class="soon">רגע, ממשיכים מיד</p>
+      } @else if (opensIn() != null) {
+        <p class="soon">התשובות ייפתחו בעוד <b>{{ opensIn() }}</b></p>
+      }
+    </section>
+  }
+
+  @case ('answer') {
+    <article class="question lg rise">
+      <app-timer-ring class="timer" [seconds]="secondsLeft()" [limit]="st!.limitSec" />
+      <span class="eq" aria-hidden="true">@for (i of [1,2,3,4,5]; track i) { <i></i> }</span>
+      <h2>{{ st!.body }}</h2>
+    </article>
+    <ul class="options" role="list">
+      @for (o of options(); track o.optionId; let i = $index) {
+        <li class="rise" [style.--d.s]="0.06 + i * 0.05">
+          <button type="button" class="option b lg press" [disabled]="music.sending()" (click)="music.answer(o.optionId)">
+            <span class="letter">{{ letters[i] }}</span>
+            <span class="text">{{ o.body }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (music.answerError(); as e) { <p class="err" role="alert">{{ e }}</p> }
+  }
+
+  @case ('sent') {
+    <section class="panel lg rise sent">
+      <span class="badge ok"><app-icon name="check" /></span>
+      <h2>התשובה נשלחה</h2>
+      @if (myBody(); as b) { <p class="chosen">{{ b }}</p> }
+      <p>התשובה תיחשף באולם בעוד רגע.</p>
+      @if (secondsLeft() > 0) { <p class="hint">נשארו {{ secondsLeft() }} שניות לאחרים</p> }
+    </section>
+  }
+
+  @case ('timeup') {
+    <section class="panel lg rise">
+      <span class="badge"><app-icon name="clock" /></span>
+      <h2>הזמן נגמר</h2>
+      @if (music.answerError(); as e) { <p>{{ e }}</p> }
+      <p>התשובה תיחשף באולם בעוד רגע.</p>
+    </section>
+  }
+
+  @case ('revealed') {
+    <section class="result lg rise" [attr.data-ok]="st!.myIsCorrect === true" [attr.data-none]="mine() == null" aria-live="polite">
+      @if (mine() == null) {
+        <strong>לא עניתם הפעם</strong>
+      } @else if (st!.myIsCorrect) {
+        <strong>נכון!</strong>
+        <span class="pts">+{{ st!.myPoints }} נקודות</span>
+      } @else {
+        <strong>לא הפעם</strong>
+      }
+      @if (correctBody(); as c) { <p class="song">{{ c }}</p> }
+      @if (st!.fact) { <p class="fact">{{ st!.fact }}</p> }
+      @if (st!.isFinale) { <p class="sing">עכשיו שרים יחד עם אבא</p> }
+    </section>
+    @if (options().length) {
+      <ul class="options small" role="list">
+        @for (o of options(); track o.optionId; let i = $index) {
+          <li><div class="option lg" [attr.data-state]="optionState(o.optionId)">
+            <span class="letter">{{ letters[i] }}</span><span class="text">{{ o.body }}</span>
+            @if (optionState(o.optionId) === 'correct') { <app-icon name="check" /> } @else if (optionState(o.optionId) === 'wrong') { <app-icon name="x" /> }
+          </div></li>
+        }
+      </ul>
+    }
+    <p class="total">בגמר צברתם <b>{{ st!.myMusicScore }}</b> נקודות</p>
+  }
+}

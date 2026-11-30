@@ -1,6 +1,9 @@
 <dialog #dialog class="sheet" (close)="closed.emit()" aria-labelledby="qe-title">
   <header>
-    <h2 id="qe-title">{{ question() ? 'עריכת שאלה' : 'שאלה חדשה' }}</h2>
+    <h2 id="qe-title">
+      @if (isAudio()) { <app-icon name="music" class="kind-icon" /> }
+      {{ question() ? (isAudio() ? 'עריכת שאלת גמר' : 'עריכת שאלה') : (isAudio() ? 'שאלת גמר חדשה' : 'שאלה חדשה') }}
+    </h2>
     <button type="button" class="b x" aria-label="סגירה" (click)="close()"><app-icon name="x" /></button>
   </header>
 
@@ -10,9 +13,74 @@
         <p class="warn">השאלה כבר נענתה. שינוי התשובה הנכונה לא משנה ניקוד שכבר ניתן.</p>
       }
 
-      <label>השאלה
+      <label>{{ isAudio() ? 'כותרת השאלה' : 'השאלה' }}
+        @if (isAudio()) { <small>למשל: איזה שיר אבא שר בכל ליל שבת?</small> }
         <textarea rows="3" maxlength="500" [value]="body()" (input)="body.set($any($event.target).value)"></textarea>
       </label>
+
+      @if (isAudio()) {
+        <section class="audio-box" aria-labelledby="qe-audio">
+          <h3 id="qe-audio"><app-icon name="music" /> המנגינה</h3>
+          <p class="hint">מתנגנת רק במסך הגדול באולם. בטלפונים אין קול.</p>
+          <div class="file-row">
+            @if (audioUrl(); as url) { <span class="file" dir="ltr">{{ fileName(url) }}</span> }
+            <label class="b upload press" [class.busy]="uploading() === 'clip'">
+              @if (uploading() === 'clip') { <app-eye-loader [size]="20" label="מעלה" /> } @else { <app-icon name="upload" /> }
+              {{ audioUrl() ? 'החלפת קובץ' : 'העלאת קובץ שמע' }}
+              <input type="file" accept="audio/*" hidden (change)="upload('clip', $any($event.target))" />
+            </label>
+          </div>
+          <app-audio-clip [src]="audioUrl() || null" label="הקטע בשאלה" [(start)]="clipStart" [(len)]="clipLen" [maxLen]="600" />
+
+          <div class="row">
+            <label>התשובות נפתחות אחרי <small>שניות מתחילת הניגון</small>
+              <input type="number" min="0" max="120" inputmode="numeric" [value]="openAfter()" (input)="openAfter.set($any($event.target).value)" />
+            </label>
+            <label>מכפיל ניקוד <small>ריק = {{ defaultMultiplier() }} (ברירת המחדל)</small>
+              <input type="number" min="1" max="10" inputmode="numeric" [value]="multiplier()" [placeholder]="defaultMultiplier()"
+                     (input)="multiplier.set($any($event.target).value)" />
+            </label>
+          </div>
+          @if (openAfterClip()) {
+            <p class="warn small">התשובות ייפתחו אחרי שהקטע כבר נגמר.</p>
+          }
+
+          <label class="check">
+            <input type="checkbox" [checked]="revealOn()" (change)="revealOn.set($any($event.target).checked)" />
+            להמשיך לנגן אחרי חשיפת התשובה
+          </label>
+          @if (revealOn()) {
+            <div class="reveal-box">
+              <div class="seg-choice" role="radiogroup" aria-label="מה מתנגן אחרי החשיפה">
+                <label class="check"><input type="radio" name="rv" [checked]="!revealOwnFile()" (change)="revealOwnFile.set(false)" /> המשך אותו שיר</label>
+                <label class="check"><input type="radio" name="rv" [checked]="revealOwnFile()" (change)="revealOwnFile.set(true)" /> קובץ אחר (למשל הקלטה משפחתית)</label>
+              </div>
+              @if (revealOwnFile()) {
+                <div class="file-row">
+                  @if (revealUrl(); as url) { <span class="file" dir="ltr">{{ fileName(url) }}</span> }
+                  <label class="b upload press" [class.busy]="uploading() === 'reveal'">
+                    @if (uploading() === 'reveal') { <app-eye-loader [size]="20" label="מעלה" /> } @else { <app-icon name="upload" /> }
+                    {{ revealUrl() ? 'החלפת קובץ' : 'העלאת קובץ' }}
+                    <input type="file" accept="audio/*" hidden (change)="upload('reveal', $any($event.target))" />
+                  </label>
+                </div>
+              }
+              <app-audio-clip [src]="revealSrc()" label="אחרי החשיפה" [(start)]="revealStart" [(len)]="revealLen" [maxLen]="900" />
+              @if (!revealOwnFile() && revealStart() !== clipStart() + clipLen()) {
+                <p class="warn small reveal-warn">
+                  {{ revealStart() < clipStart() + clipLen() ? 'הניגון אחרי החשיפה מתחיל לפני סוף הקטע בשאלה.' : 'הניגון אחרי החשיפה לא ממשיך מיד מסוף הקטע.' }}
+                  <button type="button" class="b link" (click)="revealStart.set(clipStart() + clipLen())">להמשיך מסוף הקטע</button>
+                </p>
+              }
+            </div>
+          }
+
+          <label class="check finale">
+            <input type="checkbox" [checked]="isFinale()" (change)="setFinale($any($event.target).checked)" />
+            <span>שאלת הסיום <small>אחריה קטע ארוך לשירה משותפת, ואז מסך הזוכים. רק שאלה אחת.</small></span>
+          </label>
+        </section>
+      }
 
       <fieldset>
         <legend>תשובות <small>מסמנים את הנכונה בעיגול</small></legend>
@@ -33,12 +101,12 @@
         }
       </fieldset>
 
-      <label>עובדה שמופיעה אחרי המענה <small>לא חובה</small>
+      <label>{{ isAudio() ? 'הסבר אחרי חשיפת התשובה' : 'עובדה שמופיעה אחרי המענה' }} <small>לא חובה</small>
         <textarea rows="2" maxlength="600" [value]="fact()" (input)="fact.set($any($event.target).value)"></textarea>
       </label>
 
       <div class="row">
-        <label>שניות לשאלה <small>ריק = ברירת המחדל</small>
+        <label>{{ isAudio() ? 'שניות למענה' : 'שניות לשאלה' }} <small>{{ isAudio() ? 'מרגע פתיחת התשובות. ריק = ברירת המחדל' : 'ריק = ברירת המחדל' }}</small>
           <input type="number" min="5" max="300" inputmode="numeric" [value]="timeLimit()"
                  (input)="timeLimit.set($any($event.target).value)" />
         </label>
@@ -49,7 +117,7 @@
 
       <label class="check">
         <input type="checkbox" [checked]="isActive()" (change)="isActive.set($any($event.target).checked)" />
-        שאלה פעילה (נכנסת למשחק)
+        {{ isAudio() ? 'שאלה פעילה (נכנסת לגמר)' : 'שאלה פעילה (נכנסת למשחק)' }}
       </label>
 
       @if (serverError() ?? (body() ? error() : null); as message) {
@@ -64,6 +132,36 @@
 
     <!-- תצוגה מקדימה, בערך כמו במסך המשחק -->
     <aside class="preview" aria-label="תצוגה מקדימה">
+      @if (isAudio()) {
+        <div class="steps" role="tablist" aria-label="שלב בתצוגה">
+          <button type="button" role="tab" class="b" [attr.aria-selected]="audioStep() === 'wait'" (click)="audioStep.set('wait')">מתנגן</button>
+          <button type="button" role="tab" class="b" [attr.aria-selected]="audioStep() === 'open'" (click)="audioStep.set('open')">עונים</button>
+          <button type="button" role="tab" class="b" [attr.aria-selected]="audioStep() === 'reveal'" (click)="audioStep.set('reveal')">חשיפה</button>
+        </div>
+        <div class="phone">
+          <p class="pm-title">פסקול חייו של אבא <span class="mult">×{{ effectiveMultiplier() }}</span></p>
+          @if (audioStep() === 'wait') {
+            <div class="pq lg wait">
+              <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <p>המנגינה מתנגנת באולם</p>
+              <small>התשובות ייפתחו בעוד {{ openAfter() || 0 }} שניות</small>
+            </div>
+          } @else {
+            <div class="pq lg">
+              @if (audioStep() === 'open') { <span class="ring">{{ previewSeconds() }}</span> }
+              <p>{{ body() || 'כאן תופיע השאלה' }}</p>
+            </div>
+            @for (o of options(); track $index; let i = $index) {
+              <div class="po lg" [class.gs]="audioStep() === 'reveal' && correct() === i">
+                <span class="letter">{{ letters[i] }}</span>{{ o.body || '…' }}
+              </div>
+            }
+            @if (audioStep() === 'reveal') {
+              <div class="pf lg"><strong>נכון! +{{ effectiveMultiplier() }} נקודות</strong>{{ fact() }}</div>
+            }
+          }
+        </div>
+      } @else {
       <div class="phone">
         <div class="pq lg">
           <span class="ring">{{ previewSeconds() }}</span>
@@ -85,6 +183,7 @@
         <input type="checkbox" [checked]="showAnswer()" (change)="showAnswer.set($any($event.target).checked)" />
         להראות איך זה נראה אחרי מענה
       </label>
+      }
     </aside>
   </div>
 </dialog>

@@ -1,20 +1,71 @@
 <header class="head">
   <div>
     <h1>שאלות</h1>
-    @if (questions(); as list) {
+    @if (visible(); as list) {
       <p>{{ activeCount() }} פעילות מתוך {{ list.length }}. גוררים כדי לשנות סדר.</p>
     }
   </div>
   <div class="actions">
-    <button type="button" class="b lg press" (click)="importing.set(true)"><app-icon name="upload" /> ייבוא</button>
-    <button type="button" class="b lg gs press" (click)="editing.set('new')"><app-icon name="plus" /> שאלה חדשה</button>
+    @if (tab() === 'game') {
+      <button type="button" class="b lg press" (click)="importing.set(true)"><app-icon name="upload" /> ייבוא</button>
+      <button type="button" class="b lg gs press" (click)="editing.set('new')"><app-icon name="plus" /> שאלה חדשה</button>
+    } @else {
+      <button type="button" class="b lg press" [disabled]="checking() || !visible()?.length" (click)="checkFiles()">
+        @if (checking()) { <app-eye-loader [size]="20" label="בודק" /> } @else { <app-icon name="check-circle" /> } בדיקת קבצים
+      </button>
+      <button type="button" class="b lg gs press" (click)="editing.set('new')"><app-icon name="plus" /> שאלת גמר חדשה</button>
+    }
   </div>
 </header>
 
-@if (questions(); as list) {
+<div class="tabs" role="tablist" aria-label="סוג השאלות">
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'game'" (click)="setTab('game')">המשחק</button>
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'music'" (click)="setTab('music')">
+    <app-icon name="music" /> גמר מוזיקלי
+    @if (musicCount()) { <span class="count">{{ musicCount() }}</span> }
+  </button>
+</div>
+
+@if (tab() === 'music') {
+  @if (musicDraft(); as d) {
+    <section class="music-settings lg" aria-labelledby="ms-title">
+      <div class="ms-head">
+        <div>
+          <h2 id="ms-title">פסקול חייו של אבא</h2>
+          <p>סבב חי אחרי המשחק. המנגינה מתנגנת במסך באולם, וכולם עונים יחד מהטלפון. השליטה מהשלט של המצגת.</p>
+        </div>
+        <div class="switch-row">
+          <span class="switch-state" aria-hidden="true">{{ d.enabled ? 'פעיל' : 'כבוי' }}</span>
+          <input class="switch" type="checkbox" role="switch" aria-label="הגמר המוזיקלי פעיל"
+                 [checked]="d.enabled" (change)="patchMusic('enabled', $any($event.target).checked)" />
+        </div>
+      </div>
+      <div class="ms-fields">
+        <label>מכפיל לתשובה נכונה <small>כשלא נקבע בשאלה</small>
+          <input type="number" min="1" max="10" inputmode="numeric" [value]="d.defaultMultiplier"
+                 (input)="patchMusic('defaultMultiplier', +$any($event.target).value)" />
+        </label>
+        <label>זמן נוסף בטלפון כשר <small>שניות, כי התשובות מוקראות</small>
+          <input type="number" min="0" max="120" inputmode="numeric" [value]="d.ivrExtraSec"
+                 (input)="patchMusic('ivrExtraSec', +$any($event.target).value)" />
+        </label>
+        <button type="button" class="b lg gs press save" [disabled]="!musicDirty() || musicSaving()" (click)="saveMusic()">
+          @if (musicSaving()) { <app-eye-loader [size]="20" label="שומר" /> } @else { שמירה }
+        </button>
+      </div>
+      <p class="ms-note"><app-icon name="alert" /> רק קבצים שיש רשות להשתמש בהם. הניקוד מהגמר מתווסף לניקוד של המשחק.</p>
+    </section>
+  }
+}
+
+@if (visible(); as list) {
   @if (!list.length) {
     <section class="empty lg">
-      <p>עוד אין שאלות. אפשר להוסיף אחת, או לייבא הרבה בבת אחת מאקסל.</p>
+      @if (tab() === 'music') {
+        <p>עוד אין שאלות לגמר. מוסיפים שאלה, מעלים שיר ובוחרים קטע.</p>
+      } @else {
+        <p>עוד אין שאלות. אפשר להוסיף אחת, או לייבא הרבה בבת אחת מאקסל.</p>
+      }
     </section>
   }
   <ol class="list" cdkDropList [cdkDropListData]="list" (cdkDropListDropped)="drop($event)" role="list">
@@ -29,6 +80,17 @@
             @if (!q.isActive) { <span class="chip">לא פעילה</span> }
             @if (q.inUse) { <span class="chip">נענתה</span> }
             @if (q.timeLimitSec) { <span class="chip">{{ q.timeLimitSec }} שניות</span> }
+            @if (q.audio; as a) {
+              <span class="chip">קטע {{ fmt(a.clipStartSec) }} עד {{ fmt(a.clipStartSec + a.clipLenSec) }}</span>
+              <span class="chip">נפתח אחרי {{ a.openAfterSec }} שנ׳</span>
+              <span class="chip gold">×{{ a.multiplier ?? music()?.defaultMultiplier ?? 2 }}</span>
+              @if (a.isFinale) { <span class="chip gold">שאלת הסיום</span> }
+              @if (checks()[q.questionId]; as c) {
+                <span class="chip" [class.ok]="c.ok" [class.bad]="!c.ok">
+                  <app-icon [name]="c.ok ? 'check' : 'alert'" /> {{ c.text }}
+                </span>
+              }
+            }
           </p>
         </div>
         <div class="tools">
@@ -56,7 +118,8 @@
 }
 
 @if (editing(); as e) {
-  <app-question-editor [question]="e === 'new' ? null : e" (saved)="onSaved()" (closed)="editing.set(null)" />
+  <app-question-editor [question]="e === 'new' ? null : e" [newKind]="kind()" [defaultMultiplier]="music()?.defaultMultiplier ?? 2"
+                       (saved)="onSaved()" (closed)="editing.set(null)" />
 }
 @if (importing()) {
   <app-question-import (imported)="onImported($event)" (closed)="importing.set(false)" />

@@ -1,0 +1,197 @@
+:host {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 2.6vh;
+  height: 100%;
+  padding: 5vh 6vw;
+  overflow: hidden;
+}
+
+// ---------- מסך מעבר ----------
+.intro {
+  grid-row: 1 / -1;
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2.2vh;
+  text-align: center;
+}
+.kicker { margin: 0; font-size: 3vh; font-weight: 700; letter-spacing: 0.14em; color: var(--color-gold); }
+.title {
+  margin: 0;
+  font: 900 11vh / 1.05 var(--font-display);
+  background: linear-gradient(180deg, #f2d698, #d9b66f 55%, #be9550);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 6vh rgba(217, 182, 111, 0.25);
+}
+.subtitle { margin: 0; font: 600 4vh / 1.3 var(--font-display); color: var(--color-cream); }
+.text { margin: 0; max-width: 62vw; font-size: 3vh; line-height: 1.55; color: rgba(248, 243, 234, 0.85); text-wrap: balance; }
+.mult {
+  margin: 0;
+  padding: 1.2vh 3vw;
+  border-radius: 99px;
+  background: rgba(217, 182, 111, 0.14);
+  box-shadow: inset 0 0 0 0.2vh rgba(217, 182, 111, 0.45);
+  font-size: 3vh;
+  b { color: var(--color-gold); font-size: 3.6vh; }
+}
+.count { margin: 0; font-size: 3.2vh; color: rgba(248, 243, 234, 0.85); b { color: var(--color-gold); font-size: 4.4vh; font-variant-numeric: tabular-nums; } }
+.ready { position: absolute; bottom: -2vh; margin: 0; font-size: 1.6vh; color: rgba(248, 243, 234, 0.45); }
+
+// טבעות שמתרחבות מאחורי הכותרת (אפקט כניסה)
+.rings {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  i {
+    position: absolute;
+    width: 30vh;
+    height: 30vh;
+    border-radius: 50%;
+    border: 0.3vh solid rgba(217, 182, 111, 0.35);
+    animation: ring 4.5s ease-out infinite;
+    &:nth-child(2) { animation-delay: 1.5s; }
+    &:nth-child(3) { animation-delay: 3s; }
+  }
+}
+@keyframes ring {
+  from { transform: scale(0.4); opacity: 0.9; }
+  to { transform: scale(3.2); opacity: 0; }
+}
+
+// תווים שעולים ברקע
+.notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  span {
+    position: absolute;
+    bottom: -8vh;
+    inset-inline-start: calc(6% + var(--i) * 12%);
+    font-size: calc(3.5vh + var(--i) * 0.4vh);
+    color: rgba(217, 182, 111, 0.22);
+    animation: float 14s linear infinite;
+    animation-delay: calc(var(--i) * -1.8s);
+  }
+}
+@keyframes float {
+  from { transform: translateY(0) rotate(-10deg); opacity: 0; }
+  10% { opacity: 1; }
+  to { transform: translateY(-115vh) rotate(14deg); opacity: 0; }
+}
+
+// ---------- גלי קול ----------
+.waves { width: min(70vw, 1400px); height: 20vh; }
+.intro-waves { height: 12vh; width: min(56vw, 1100px); }
+.waves.small { height: 9vh; width: min(50vw, 900px); }
+
+// ---------- שאלה ----------
+.top { display: flex; align-items: center; gap: 2vw; min-height: 14vh; }
+.progress { font-size: 2.8vh; font-weight: 600; letter-spacing: 0.08em; color: var(--color-gold); }
+.chip { padding: 0.6vh 1.6vw; border-radius: 99px; background: rgba(217, 182, 111, 0.18); color: var(--color-gold); font-size: 2.6vh; font-weight: 700; }
+.timer { margin-inline-start: auto; width: 14vh; height: 14vh; display: grid; place-items: center; }
+.timer app-timer-ring { scale: calc(14vh / 48px); }
+
+.ask, .reveal { display: grid; align-content: center; justify-items: center; gap: 2.4vh; text-align: center; }
+.question { margin: 0; font: 700 5.6vh / 1.25 var(--font-display); color: var(--color-cream); text-wrap: balance; }
+.status { margin: 0; font-size: 3.2vh; color: rgba(248, 243, 234, 0.85); b { color: var(--color-gold); font-size: 4.2vh; font-variant-numeric: tabular-nums; } }
+
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2vh 2vw; margin: 0; padding: 0; list-style: none; }
+.option {
+  display: flex;
+  align-items: center;
+  gap: 1.6vw;
+  padding: 2.2vh 2vw;
+  border-radius: 2.4vh;
+  font-size: 3.4vh;
+  font-weight: 600;
+  transition: background-color 0.6s, box-shadow 0.6s, scale 0.6s var(--motion-spring, ease);
+  &::after { content: none; }
+}
+.letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 6vh;
+  height: 6vh;
+  border-radius: 50%;
+  background: rgba(217, 182, 111, 0.18);
+  color: var(--color-gold);
+  font-weight: 700;
+}
+.text { flex: 1; }
+.pct { font-size: 2.8vh; color: rgba(248, 243, 234, 0.7); font-variant-numeric: tabular-nums; }
+.option > * { transition: opacity 0.6s; }
+.revealed .wrong > * { opacity: 0.3; }
+.revealed .correct {
+  background-color: rgba(217, 182, 111, 0.3);
+  box-shadow: 0 0 0 0.4vh var(--color-gold), 0 0 6vh rgba(217, 182, 111, 0.45);
+  scale: 1.03;
+  .letter { background: var(--color-gold); color: #1e2235; }
+  .pct { color: var(--color-cream); }
+}
+
+// ---------- חשיפה ----------
+.song {
+  margin: 0;
+  font: 900 9vh / 1.1 var(--font-display);
+  color: var(--color-gold);
+  text-shadow: 0 0 5vh rgba(217, 182, 111, 0.4);
+  animation: song-in 0.9s cubic-bezier(0.34, 1.5, 0.5, 1) both;
+}
+@keyframes song-in {
+  from { transform: scale(0.6); opacity: 0; filter: blur(1vh); }
+}
+.fact { margin: 0; max-width: 72vw; padding: 1.8vh 3vw; border-radius: 2.4vh; font-size: 3vh; line-height: 1.45; &::after { content: none; } }
+.reveal.finale .song { font-size: 11vh; }
+.reveal.finale .kicker { font-size: 3.6vh; }
+
+// התפרצות תווים בחשיפה
+.reveal { position: relative; }
+.burst {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  span {
+    position: absolute;
+    font-size: 5vh;
+    color: var(--color-gold);
+    opacity: 0;
+    --a: calc(var(--i) * 45deg);
+    animation: burst 1.6s ease-out 0.2s both;
+  }
+}
+@keyframes burst {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-32vh) rotate(calc(-1 * var(--a))) scale(1.2); }
+}
+
+// ---------- תחתית ----------
+.foot { display: flex; justify-content: center; min-height: 5vh; }
+.answered { margin: 0; font-size: 3vh; color: rgba(248, 243, 234, 0.8); b { color: var(--color-gold); font-size: 3.8vh; font-variant-numeric: tabular-nums; } }
+
+.audio-error {
+  position: absolute;
+  bottom: 2vh;
+  inset-inline-start: 2vw;
+  margin: 0;
+  padding: 0.8vh 1.4vw;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 1.8vh;
+  color: #f4a493;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rings i, .notes span, .burst span, .song { animation: none; }
+  .notes span, .burst span { opacity: 0; }
+}

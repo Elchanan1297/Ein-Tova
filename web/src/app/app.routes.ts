@@ -30,6 +30,8 @@ export const routes: Routes = [
       { path: 'photos', loadComponent: () => import('./features/photos/photos-page') },
       { path: 'game', loadChildren: () => import('./features/game/game.routes') },
       { path: 'program', loadComponent: () => import('./features/program/program-page') },
+      // הגמר המוזיקלי: הדף עצמו מציג "יתחיל באולם" כשהגמר לא פעיל
+      { path: 'music', loadComponent: () => import('./features/music/music-page') },
       // נקודות ומשימות: רק כשהמודול דלוק (אחרת חזרה לבית)
       { path: 'me', canActivate: [pointsGuard], loadComponent: () => import('./features/wallet/wallet-page') },
       {
