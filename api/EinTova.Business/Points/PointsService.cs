@@ -1,3 +1,4 @@
+using EinTova.Business.Common;
 using EinTova.DataAccess.Repositories;
 using EinTova.Models.Points;
 using Microsoft.Extensions.Logging;
@@ -48,7 +49,7 @@ internal sealed class PointsService(PointsRepository repo, SubmissionFiles files
     public async Task<dynamic> SubmitAsync(int guestId, int missionId, string key, SubmissionInput input)
     {
         var media = await SaveFileAsync(input);
-        var res = await repo.SubmitAsync(guestId, missionId, key, input.Text, media);
+        var res = await repo.SubmitAsync(guestId, missionId, key, TextClean.Clean(input.Text), media);
         if ((string)res.Status != "OK")
         {
             await DropAsync(media);
@@ -67,7 +68,7 @@ internal sealed class PointsService(PointsRepository repo, SubmissionFiles files
     public async Task<dynamic> ResubmitAsync(int guestId, int submissionId, SubmissionInput input)
     {
         var media = await SaveFileAsync(input);
-        var res = await repo.ResubmitAsync(guestId, submissionId, input.Text, media);
+        var res = await repo.ResubmitAsync(guestId, submissionId, TextClean.Clean(input.Text), media);
         if ((string)res.Status != "OK") await DropAsync(media);
         else await notifier.AdminsAsync(PointsEvents.QueueChanged);
         return res;

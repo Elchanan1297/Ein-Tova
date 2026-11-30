@@ -1,3 +1,4 @@
+import { ImageField } from '../../ui/image-field';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { EyeLoader } from '../../../../shared/ui/eye-loader/eye-loader';
@@ -15,7 +16,7 @@ const STATUS: Record<string, string> = {
  */
 @Component({
   selector: 'app-auctions-panel',
-  imports: [EyeLoader, Icon],
+  imports: [EyeLoader, Icon, ImageField],
   templateUrl: './auctions-panel.html',
   styleUrls: ['./points-admin-common.scss'],
   styles: `

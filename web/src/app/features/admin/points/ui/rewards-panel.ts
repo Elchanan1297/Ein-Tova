@@ -1,3 +1,4 @@
+import { ImageField } from '../../ui/image-field';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
@@ -56,7 +57,7 @@ function surpriseFromText(text: string): { text: string; weight: number }[] | nu
 /** תגמולים בחנות (יצירה ועריכה), ומימושים: אישור / דחייה (הנקודות חוזרות) / "נמסר" */
 @Component({
   selector: 'app-rewards-panel',
-  imports: [DatePipe, EyeLoader, Icon],
+  imports: [DatePipe, EyeLoader, Icon, ImageField],
   templateUrl: './rewards-panel.html',
   styleUrls: ['./points-admin-common.scss'],
   styles: `

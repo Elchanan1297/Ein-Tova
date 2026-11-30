@@ -5,6 +5,7 @@ import { SubmissionStatus } from '../../../core/points/points-models';
 import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { GlassSelect, SelectOption } from '../../../shared/ui/select/glass-select';
+import { GuestsApi } from '../data/guests-api';
 import { connectPointsAdmin } from '../data/points-admin-live';
 import { ADMIN_ERRORS, AdminMission, GiftMessage, HistoryRow, PointsAdminApi, QueueItem, Visibility } from '../data/points-admin-api';
 
@@ -69,6 +70,12 @@ export default class ApprovalsPage {
   protected readonly status = signal<SubmissionStatus>('PendingApproval');
   protected readonly missionFilter = signal<number>(0);
   protected readonly typeFilter = signal<string>('');
+  protected readonly guestFilter = signal<number>(0);
+  private readonly guests = signal<{ guestId: number; fullName: string }[]>([]);
+  /** פרסום מתוזמן: יעד ושעה (מקומית, מהשדה datetime-local) */
+  protected readonly schedTarget = signal<Visibility>('Family');
+  protected readonly schedAt = signal('');
+  protected readonly scheduleTargets = VISIBILITY.filter((v) => v.value !== 'Private');
   protected readonly items = signal<QueueItem[] | null>(null);
   protected readonly counts = signal<Partial<Record<SubmissionStatus, number>>>({});
   protected readonly missions = signal<AdminMission[]>([]);
@@ -91,6 +98,10 @@ export default class ApprovalsPage {
     { value: 0, label: 'כל המשימות' },
     ...this.missions().filter((m) => m.kind === 'Manual').map((m) => ({ value: m.missionId, label: m.title })),
   ]);
+  protected readonly guestOptions = computed<SelectOption<number>[]>(() => [
+    { value: 0, label: 'כל המשתתפים' },
+    ...[...this.guests()].sort((a, b) => a.fullName.localeCompare(b.fullName, 'he')).map((g) => ({ value: g.guestId, label: g.fullName })),
+  ]);
   protected readonly typeOptions: SelectOption<string>[] = [
     { value: '', label: 'כל הסוגים' },
     { value: 'LongText', label: 'טקסט ארוך' },
@@ -111,6 +122,7 @@ export default class ApprovalsPage {
   constructor() {
     void this.load();
     void this.api.missions().then((m) => this.missions.set(m)).catch(() => undefined);
+    void inject(GuestsApi).list().then((r) => this.guests.set(r.guests)).catch(() => undefined);
     connectPointsAdmin(() => {
       void this.load();
       void this.loadGifts();
@@ -165,9 +177,41 @@ export default class ApprovalsPage {
     void this.load();
   }
 
+  /** "כל ההגשות של..." מתוך הפריט */
+  protected filterGuest(guestId: number): void {
+    this.guestFilter.set(guestId);
+    void this.select(null);
+    void this.load();
+  }
+
+  /** פורסם, אבל השעה עוד לא הגיעה */
+  protected scheduled(s: QueueItem): boolean {
+    return s.visibility !== 'Private' && !!s.publishedAt && new Date(s.publishedAt + 'Z').getTime() > Date.now();
+  }
+
+  protected async schedule(): Promise<void> {
+    const s = this.selected();
+    const at = this.schedAt() ? new Date(this.schedAt()) : null;
+    if (!s || !at || isNaN(at.getTime())) return this.flash('בחרו תאריך ושעה', true);
+    if (at.getTime() <= Date.now()) return this.flash('השעה כבר עברה. אפשר לפרסם עכשיו.', true);
+    try {
+      await this.api.publish(s.submissionId, this.schedTarget(), at.toISOString());
+      this.flash('הפרסום תוזמן');
+      this.schedAt.set('');
+      await this.load();
+    } catch (e) {
+      this.flash(errorText(e), true);
+    }
+  }
+
   async load(): Promise<void> {
     try {
-      const r = await this.api.queue({ status: this.status(), missionId: this.missionFilter() || null, inputType: this.typeFilter() || null });
+      const r = await this.api.queue({
+        status: this.status(),
+        missionId: this.missionFilter() || null,
+        guestId: this.guestFilter() || null,
+        inputType: this.typeFilter() || null,
+      });
       this.items.set(r.items);
       this.counts.set(Object.fromEntries(r.counts.map((c) => [c.status, c.count])));
       // פריט שנבחר ונעלם (טופל אצל מנהל אחר): חוזרים לרשימה

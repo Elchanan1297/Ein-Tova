@@ -81,9 +81,7 @@
   <form (submit)="$event.preventDefault(); save()">
     <label>שם <input type="text" maxlength="120" [value]="form().name" (input)="patch('name', $any($event.target).value)" /></label>
     <label>תיאור <textarea rows="3" maxlength="1000" [value]="form().description" (input)="patch('description', $any($event.target).value)"></textarea></label>
-    <label>תמונה <small>כתובת /media/... (העלאה בדף התוכן)</small>
-      <input type="url" dir="ltr" [value]="form().imageUrl" (input)="patch('imageUrl', $any($event.target).value)" />
-    </label>
+    <app-image-field [value]="form().imageUrl" (valueChange)="patch('imageUrl', $event)" />
     <div class="grid2">
       <label>מחיר <input type="number" min="1" [value]="form().price" (input)="patch('price', +$any($event.target).value)" /></label>
       <label>מלאי <small>ריק = בלי הגבלה</small> <input type="number" min="0" [value]="form().stock" (input)="patch('stock', $any($event.target).value)" /></label>

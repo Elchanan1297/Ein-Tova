@@ -1,3 +1,4 @@
+import { ImageField } from '../../ui/image-field';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { InputType } from '../../../../core/points/points-models';
@@ -45,7 +46,7 @@ const FIELD_ERRORS: Record<string, string> = {
 /** עורך משימה: הכול מהניהול, בלי קוד. תוכן חופשי תמיד עובר אישור (גם השרת אוכף) */
 @Component({
   selector: 'app-mission-editor',
-  imports: [EyeLoader, Icon, GlassSelect],
+  imports: [EyeLoader, Icon, GlassSelect, ImageField],
   templateUrl: './mission-editor.html',
   styleUrls: ['../../points/ui/points-admin-common.scss', './mission-editor.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +68,7 @@ export class MissionEditor {
     { value: 'Auto', label: 'אוטומטית מהמשחק', icon: 'gift' },
   ];
   protected readonly eventOptions: SelectOption<string>[] = [
+    { value: 'CorrectAnswer', label: 'ענה נכון על שאלה' },
     { value: 'GameFinished', label: 'סיים את המשחק' },
     { value: 'GameStarted', label: 'התחיל לשחק' },
   ];
@@ -75,6 +77,7 @@ export class MissionEditor {
   protected readonly title = signal('');
   protected readonly description = signal('');
   protected readonly icon = signal<string>('sparkles');
+  protected readonly imageUrl = signal('');
   protected readonly points = signal(50);
   protected readonly kind = signal<'Manual' | 'Auto' | 'Flash'>('Manual');
   protected readonly inputType = signal<InputType>('LongText');
@@ -133,6 +136,7 @@ export class MissionEditor {
       title: this.title().trim(),
       description: this.description().trim() || null,
       icon: this.icon(),
+      imageUrl: this.imageUrl() || null,
       points: Number(this.points()),
       kind: this.kind(),
       inputType: this.kind() === 'Auto' ? 'AutoDetected' : this.inputType(),
@@ -169,6 +173,7 @@ export class MissionEditor {
     this.title.set(m.title);
     this.description.set(m.description ?? '');
     this.icon.set(m.icon ?? 'sparkles');
+    this.imageUrl.set(m.imageUrl ?? '');
     this.points.set(m.points);
     this.kind.set(m.kind);
     this.inputType.set(m.kind === 'Auto' ? 'LongText' : m.inputType);

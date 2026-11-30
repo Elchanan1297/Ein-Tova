@@ -12,6 +12,8 @@
       <textarea rows="3" maxlength="1000" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
     </label>
 
+    <app-image-field label="תמונה למשימה" [(value)]="imageUrl" />
+
     <div class="row">
       <div class="field"><span>מי מבצע</span>
         <app-select label="מי מבצע" [options]="kindOptions" [(value)]="kind" />
@@ -58,7 +60,7 @@
         <input type="number" min="0" max="100000" [value]="points()" (input)="points.set(+$any($event.target).value)" />
       </label>
       <label>מכפיל <small>למשל 2 לבזק</small>
-        <input type="number" min="0.1" max="10" step="0.5" [value]="multiplier()" (input)="multiplier.set(+$any($event.target).value)" />
+        <input type="number" min="0.5" max="10" step="0.5" [value]="multiplier()" (input)="multiplier.set(+$any($event.target).value)" />
       </label>
     </div>
     @if (multiplier() !== 1) {

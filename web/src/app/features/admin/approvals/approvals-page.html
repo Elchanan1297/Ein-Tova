@@ -50,6 +50,7 @@
 <div class="filters">
   <app-select label="משימה" [options]="missionOptions()" [(value)]="missionFilter" (valueChange)="filtersChanged()" />
   <app-select label="סוג" [options]="typeOptions" [(value)]="typeFilter" (valueChange)="filtersChanged()" />
+  <app-select label="משתתף" [options]="guestOptions()" [(value)]="guestFilter" (valueChange)="filtersChanged()" />
   @if (status() === 'PendingApproval' && items()?.length) {
     <label class="check"><input type="checkbox" (change)="checkAll($any($event.target).checked)" /> סימון הכול</label>
     <button type="button" class="b lg gs press btn" [disabled]="!checked().size || busy()" (click)="bulkApprove()">
@@ -98,6 +99,9 @@
       <header class="who">
         <h2>{{ s.guestName }}</h2>
         <span class="muted">{{ s.familyName }} @if (s.isTest) { · <span class="chip warn">משתמש בדיקה</span> }</span>
+        @if (guestFilter() !== s.guestId) {
+          <button type="button" class="b btn small" (click)="filterGuest(s.guestId)">כל ההגשות של {{ s.guestName }}</button>
+        }
       </header>
       <p class="mission"><strong>{{ s.missionTitle }}</strong> · <span class="chip gold">{{ s.points }} נק׳</span>
         @if (s.attempt > 1) { <span class="chip">ניסיון {{ s.attempt }}</span> }
@@ -167,7 +171,16 @@
           <div class="field"><span>איפה להציג</span>
             <app-select label="פרסום" [options]="visibilityOptions" [value]="s.visibility" (valueChange)="publish($event)" />
           </div>
-          @if (s.visibility === 'Screen') {
+          @if (scheduled(s)) {
+            <p class="chip gold"><app-icon name="clock" /> יתפרסם ב־{{ s.publishedAt + 'Z' | date: 'd/M HH:mm' }}</p>
+          }
+          <div class="schedule">
+            <span>פרסום בשעה מתוזמנת</span>
+            <app-select label="לאן" [options]="scheduleTargets" [(value)]="schedTarget" />
+            <input type="datetime-local" aria-label="מתי" [value]="schedAt()" (input)="schedAt.set($any($event.target).value)" />
+            <button type="button" class="b btn" [disabled]="!schedAt()" (click)="schedule()"><app-icon name="clock" /> תזמון</button>
+          </div>
+          @if (s.visibility === 'Screen' && !scheduled(s)) {
             <button type="button" class="b lg press btn" (click)="showNow()"><app-icon name="monitor" /> הצג עכשיו במסך</button>
           }
         </div>

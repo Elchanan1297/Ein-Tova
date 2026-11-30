@@ -227,7 +227,17 @@ internal sealed class PointsAdminService(
 
     async Task<dynamic> MissionsChanged(dynamic res)
     {
-        if ((string)res.Status == "OK") await notifier.AllGuestsAsync(PointsEvents.MissionsChanged);
+        if ((string)res.Status != "OK") return res;
+        await notifier.AllGuestsAsync(PointsEvents.MissionsChanged);
+        // משימה שנפתחה עכשיו: התראה לקהל שלה (פעם אחת). כישלון כאן לא מפיל את השמירה, ה־sync ישלים
+        try
+        {
+            if (await repo.AnnounceMissionsAsync() > 0) await notifier.AllGuestsAsync(PointsEvents.Notification);
+        }
+        catch (Exception e)
+        {
+            log.LogWarning(e, "Mission announce failed; the sync job will retry");
+        }
         return res;
     }
 

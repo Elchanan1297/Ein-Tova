@@ -17,7 +17,7 @@ public interface IGameService
 }
 
 /// <remarks>
-/// נקודות: אחרי שהפרוצדורה של המשחק סיימה (התחלה / סיום), IPointsAutoService מזכה במשימות אוטומטיות.
+/// נקודות: אחרי שהפרוצדורה של המשחק סיימה (התחלה / תשובה נכונה / סיום), IPointsAutoService מזכה במשימות אוטומטיות.
 /// הוא לא זורק שגיאות, ולא משנה את מה שהמשחק מחזיר.
 /// </remarks>
 internal sealed class GameService(GameRepository repo, DashboardSignal dashboard, IPointsAutoService points) : IGameService
@@ -50,7 +50,9 @@ internal sealed class GameService(GameRepository repo, DashboardSignal dashboard
 
     async Task<dynamic> AfterAnswer(int guestId, dynamic res)
     {
-        if ((string)res.Status == "OK" && res.IsFinished == true) await points.OnGameEventAsync(GameEvents.GameFinished, guestId);
+        if ((string)res.Status != "OK") return res;
+        if (res.IsCorrect == true) await points.OnGameEventAsync(GameEvents.CorrectAnswer, guestId);
+        if (res.IsFinished == true) await points.OnGameEventAsync(GameEvents.GameFinished, guestId);
         return res;
     }
 

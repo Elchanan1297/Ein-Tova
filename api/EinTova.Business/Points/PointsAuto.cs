@@ -11,6 +11,8 @@ public static class GameEvents
 {
     public const string GameStarted = "GameStarted";
     public const string GameFinished = "GameFinished";
+    /// <summary>תשובה נכונה ראשונה (פעם אחת למוזמן לכל משימה)</summary>
+    public const string CorrectAnswer = "CorrectAnswer";
 }
 
 /// <summary>
@@ -45,7 +47,7 @@ internal sealed class PointsAutoService(PointsRepository repo, PointsGate gate, 
 }
 
 /// <summary>
-/// רשת ביטחון, כל דקה: מי שהתחיל או סיים משחק (גם בטלפון כשר) ולא קיבל את הנקודות האוטומטיות.
+/// רשת ביטחון, כל דקה: מי שהתחיל, ענה נכון או סיים משחק (גם בטלפון כשר) ולא קיבל את הנקודות האוטומטיות.
 /// המפתח לפי מוזמן ומשימה, כך שאין זיכוי כפול גם אם המשחק אופס ושוחק שוב.
 /// </summary>
 internal sealed class PointsAutoSync(IServiceScopeFactory scopes, PointsGate gate, IPointsNotifier notifier, GoalSignal goal, ILogger<PointsAutoSync> log) : BackgroundService
@@ -67,6 +69,9 @@ internal sealed class PointsAutoSync(IServiceScopeFactory scopes, PointsGate gat
                     goal.Touch();
                     log.LogInformation("Points sync granted {Count} auto missions", granted.Count);
                 }
+                // משימה עם שעת פתיחה שהגיעה: ההתראה יוצאת כאן
+                if (await scope.ServiceProvider.GetRequiredService<PointsRepository>().AnnounceMissionsAsync() > 0)
+                    await notifier.AllGuestsAsync(PointsEvents.Notification);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

@@ -1,3 +1,4 @@
+using EinTova.Business.Common;
 using System.Text.Json.Nodes;
 using EinTova.Business.Show;
 using EinTova.DataAccess.Repositories;
@@ -39,7 +40,7 @@ internal sealed class EngagementService(EngagementRepository repo, IPointsNotifi
 
     public async Task<dynamic> SendGiftAsync(int guestId, GiftRequest req, string key)
     {
-        var res = await repo.SendGiftAsync(guestId, req.ToGuestId, req.Amount, req.Message, req.Anonymous, key);
+        var res = await repo.SendGiftAsync(guestId, req.ToGuestId, req.Amount, TextClean.Clean(req.Message), req.Anonymous, key);
         if ((string)res.Status == "OK" && !(bool)res.Duplicate)
         {
             await notifier.GuestAsync(guestId, PointsEvents.WalletChanged);

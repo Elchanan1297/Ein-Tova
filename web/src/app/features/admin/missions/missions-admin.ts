@@ -43,7 +43,7 @@ const INPUT_LABEL: Record<string, string> = {
               <div class="meta">
                 <span class="chip gold">{{ pts(m) }} נק׳</span>
                 <span class="chip">{{ inputLabel[m.inputType] }}</span>
-                @if (m.kind === 'Auto') { <span class="chip">{{ m.autoEvent === 'GameStarted' ? 'התחיל לשחק' : 'סיים את המשחק' }}</span> }
+                @if (m.kind === 'Auto') { <span class="chip">{{ m.autoEvent === 'GameStarted' ? 'התחיל לשחק' : m.autoEvent === 'CorrectAnswer' ? 'ענה נכון' : 'סיים את המשחק' }}</span> }
                 @if (m.kind === 'Flash') { <span class="chip gold"><app-icon name="sparkles" /> בזק</span> }
                 @if (m.requiresApproval) { <span class="chip">דורש אישור</span> }
                 @if (m.isSecret) { <span class="chip"><app-icon name="lock" /> סודית</span> }

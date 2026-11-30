@@ -36,7 +36,9 @@ import { STATE_UI } from './mission-state';
         @for (m of missions(); track m.missionId; let i = $index) {
           <li class="rise" [style.--d.s]="0.05 + i * 0.04">
             <a class="card b lg press" [routerLink]="['/missions', m.missionId]" [attr.data-state]="m.state">
-              <span class="badge"><app-icon [name]="icon(m)" /></span>
+              <span class="badge">
+                @if (m.imageUrl) { <img [src]="m.imageUrl" alt="" loading="lazy" /> } @else { <app-icon [name]="icon(m)" /> }
+              </span>
               <span class="body">
                 <strong>{{ m.title }}</strong>
                 <span class="state">
@@ -82,7 +84,9 @@ import { STATE_UI } from './mission-state';
       border-radius: 50%;
       background: rgba(217, 182, 111, 0.2);
       color: var(--color-gold);
+      overflow: hidden;
       app-icon { width: 22px; height: 22px; }
+      img { width: 100%; height: 100%; object-fit: cover; }
     }
     .body { display: grid; gap: 4px; flex: 1; min-width: 0; }
     strong { font-size: 17px; overflow-wrap: anywhere; }

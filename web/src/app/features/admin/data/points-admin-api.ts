@@ -15,7 +15,7 @@ export interface AdminMission {
   kind: 'Manual' | 'Auto' | 'Flash';
   inputType: InputType;
   requiresApproval: boolean;
-  autoEvent: 'GameStarted' | 'GameFinished' | null;
+  autoEvent: 'GameStarted' | 'CorrectAnswer' | 'GameFinished' | null;
   opensAt: string | null;
   closesAt: string | null;
   maxPerParticipant: number;
@@ -37,6 +37,7 @@ export interface MissionSave {
   title: string;
   description: string | null;
   icon: string | null;
+  imageUrl?: string | null;
   points: number;
   kind: 'Manual' | 'Auto' | 'Flash';
   inputType: InputType;
@@ -273,10 +274,11 @@ export class PointsAdminApi {
   }
 
   // ---------- אישורים ----------
-  queue(f: { status?: string | null; missionId?: number | null; inputType?: string | null; take?: number }): Promise<QueueResult> {
+  queue(f: { status?: string | null; missionId?: number | null; guestId?: number | null; inputType?: string | null; take?: number }): Promise<QueueResult> {
     let p = new HttpParams().set('take', f.take ?? 100);
     if (f.status) p = p.set('status', f.status);
     if (f.missionId) p = p.set('missionId', f.missionId);
+    if (f.guestId) p = p.set('guestId', f.guestId);
     if (f.inputType) p = p.set('inputType', f.inputType);
     return firstValueFrom(this.http.get<QueueResult>('/api/admin/submissions', { params: p }));
   }
@@ -307,8 +309,9 @@ export class PointsAdminApi {
     );
   }
 
-  publish(id: number, visibility: Visibility): Promise<ActionResult> {
-    return firstValueFrom(this.http.post<ActionResult>(`/api/admin/submissions/${id}/publish`, { visibility }));
+  /** publishAt: ISO (UTC) לפרסום מתוזמן, או null = עכשיו */
+  publish(id: number, visibility: Visibility, publishAt: string | null = null): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>(`/api/admin/submissions/${id}/publish`, { visibility, publishAt }));
   }
 
   // ---------- נקודות ----------

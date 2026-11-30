@@ -105,6 +105,7 @@ internal static class StoredProcedures
     public const string MarkNotificationsRead = "usp_MarkNotificationsRead";
     public const string PointsGrantAuto = "usp_PointsGrantAuto";
     public const string PointsSyncAuto = "usp_PointsSyncAuto";
+    public const string PointsAnnounceMissions = "usp_PointsAnnounceMissions";
     public const string AdminListMissions = "usp_AdminListMissions";
     public const string AdminSaveMission = "usp_AdminSaveMission";
     public const string AdminDuplicateMission = "usp_AdminDuplicateMission";

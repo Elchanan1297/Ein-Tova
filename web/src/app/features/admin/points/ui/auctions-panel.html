@@ -41,6 +41,7 @@
     <label>מדרגה <input type="number" min="1" [value]="a().step" (input)="patchA('step', +$any($event.target).value)" /></label>
     <label>דקות <input type="number" min="1" max="120" [value]="a().minutes" (input)="patchA('minutes', +$any($event.target).value)" /></label>
     <label class="wide">תיאור <small>לא חובה</small> <input type="text" maxlength="1000" [value]="a().description" (input)="patchA('description', $any($event.target).value)" /></label>
+    <app-image-field class="wide" [value]="a().imageUrl" (valueChange)="patchA('imageUrl', $event)" />
     <button type="submit" class="b lg gs press btn" [disabled]="busy() || !a().title.trim()"><app-icon name="plus" /> יצירת טיוטה</button>
   </form>
 </section>
@@ -86,6 +87,7 @@
     <label>כרטיסים למשתתף <input type="number" min="1" max="100" [value]="r().maxTicketsPerGuest" (input)="patchR('maxTicketsPerGuest', +$any($event.target).value)" /></label>
     <label>זוכים <input type="number" min="1" max="20" [value]="r().winnersCount" (input)="patchR('winnersCount', +$any($event.target).value)" /></label>
     <label class="wide">תיאור <small>לא חובה</small> <input type="text" maxlength="1000" [value]="r().description" (input)="patchR('description', $any($event.target).value)" /></label>
+    <app-image-field class="wide" [value]="r().imageUrl" (valueChange)="patchR('imageUrl', $event)" />
     <button type="submit" class="b lg gs press btn" [disabled]="busy() || !r().title.trim()"><app-icon name="plus" /> יצירת טיוטה</button>
   </form>
 </section>

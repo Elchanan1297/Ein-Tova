@@ -87,6 +87,10 @@ internal sealed class PointsRepository(SqlConnection db) : RepositoryBase(db)
     public async Task<List<(int GuestId, int MissionId, int Amount)>> SyncAutoAsync() =>
         (await Db.QueryAsync<(int, int, int)>(StoredProcedures.PointsSyncAuto, commandType: Sp, commandTimeout: 60)).ToList();
 
+    /// <summary>התראה על משימות רגילות שנפתחו ועוד לא הודיעו עליהן. מחזיר כמה הודיעו</summary>
+    public Task<int> AnnounceMissionsAsync() =>
+        Db.ExecuteScalarAsync<int>(StoredProcedures.PointsAnnounceMissions, commandType: Sp);
+
     // ---------- מנהל: משימות ----------
     public Task<IEnumerable<dynamic>> AdminListMissionsAsync() =>
         Db.QueryAsync(StoredProcedures.AdminListMissions, commandType: Sp);

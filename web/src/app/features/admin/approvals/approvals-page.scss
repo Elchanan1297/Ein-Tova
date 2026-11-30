@@ -113,3 +113,15 @@ kbd { padding: 0 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.2); font: 
   .btn.confirm { background: rgba(244, 164, 147, 0.2); }
   small { font-size: 13px; }
 }
+
+.schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  > span { flex-basis: 100%; font-size: 14px; opacity: 0.75; }
+  app-select { min-width: 150px; }
+  input { flex: 1; min-width: 180px; }
+}
+.who .small { justify-self: start; font-size: 13px; padding: 4px 12px; }
+.publish > .chip { justify-self: start; width: fit-content; }

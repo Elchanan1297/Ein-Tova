@@ -8,6 +8,9 @@
       <h1>{{ m.title }}</h1>
       <span class="pts"><app-coin /> {{ m.points }} {{ config.currencyName() }}</span>
     </header>
+    @if (m.imageUrl) {
+      <img class="cover" [src]="m.imageUrl" alt="" />
+    }
     @if (m.description) {
       <p class="desc">{{ m.description }}</p>
     }
