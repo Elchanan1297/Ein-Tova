@@ -122,6 +122,8 @@ internal static class StoredProcedures
     public const string AdminGuestTransactions = "usp_AdminGuestTransactions";
     public const string AdminSetTestGuest = "usp_AdminSetTestGuest";
     public const string AdminResetTestData = "usp_AdminResetTestData";
+    public const string AdminDeleteSubmission = "usp_AdminDeleteSubmission";
+    public const string AdminResetPointsAll = "usp_AdminResetPointsAll";
     public const string AdminPointsDashboard = "usp_AdminPointsDashboard";
     public const string AdminBroadcast = "usp_AdminBroadcast";
     public const string AdminGetPointsSettings = "usp_AdminGetPointsSettings";

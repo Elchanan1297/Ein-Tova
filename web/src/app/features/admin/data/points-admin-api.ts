@@ -341,6 +341,18 @@ export class PointsAdminApi {
     return firstValueFrom(this.http.post<{ status: string; guests: number; submissions: number; transactions: number }>('/api/admin/points/reset-test', null));
   }
 
+  /** מחיקת הגשה בכל סטטוס (גם אחרי פרסום). reversePoints: לבטל גם את הנקודות שקיבלה */
+  deleteSubmission(id: number, reversePoints: boolean): Promise<{ status: string; reversed: number }> {
+    return firstValueFrom(this.http.post<{ status: string; reversed: number }>(`/api/admin/submissions/${id}/delete`, { reversePoints }));
+  }
+
+  /** איפוס מלא של עולם הנקודות לכל המוזמנים. הקטלוג נשאר */
+  resetAll(): Promise<{ status: string; wallets: number; submissions: number; transactions: number }> {
+    return firstValueFrom(
+      this.http.post<{ status: string; wallets: number; submissions: number; transactions: number }>('/api/admin/points/reset-all', { confirm: 'RESET' }),
+    );
+  }
+
   broadcast(title: string, body: string | null, link: string | null): Promise<{ status: string; sent: number }> {
     return firstValueFrom(this.http.post<{ status: string; sent: number }>('/api/admin/broadcast', { title, body, link }));
   }
@@ -444,6 +456,7 @@ export const ADMIN_ERRORS: Record<string, string> = {
   Conflict: 'הפריט השתנה בינתיים. טענו מחדש.',
   NoteRequired: 'כדי לבקש תיקון צריך לכתוב מה לתקן.',
   NotFound: 'לא נמצא.',
+  ConfirmRequired: 'צריך אישור לפני איפוס.',
   NotApproved: 'אפשר לפרסם רק הגשה שאושרה.',
   Insufficient: 'אין מספיק נקודות פנויות. יתרה לא יכולה להיות שלילית.',
   ReasonRequired: 'חובה לכתוב סיבה.',

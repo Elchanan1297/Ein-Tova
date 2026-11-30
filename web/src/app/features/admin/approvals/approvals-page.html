@@ -175,6 +175,19 @@
         <p class="muted">הערה: {{ s.reviewerNote }}</p>
       }
 
+      <div class="remove">
+        @if (canReverse(s)) {
+          <label class="check">
+            <input type="checkbox" [checked]="reverseOnDelete()" (change)="reverseOnDelete.set($any($event.target).checked)" />
+            לבטל גם את {{ (s.pointsAwarded ?? 0) + s.bonusPoints }} הנקודות שקיבל/ה
+          </label>
+        }
+        <button type="button" class="b btn danger" [class.confirm]="confirmDelete()" [disabled]="busy() || !!lockedByOther()" (click)="deleteSubmission()">
+          <app-icon name="trash" /> {{ confirmDelete() ? 'בטוח? ללחוץ שוב למחיקה' : 'מחיקת ההגשה' }}
+        </button>
+        <small class="muted">נמחק לגמרי, גם מהפיד, מהמסך ומהאלבום, כולל הקובץ. אי אפשר לשחזר.</small>
+      </div>
+
       <details class="hist">
         <summary>היסטוריה</summary>
         @if (history() === null) {

@@ -83,6 +83,9 @@ export default class ApprovalsPage {
   protected readonly mode = signal<'idle' | 'revise' | 'reject'>('idle');
   protected readonly busy = signal(false);
   protected readonly toast = signal<{ text: string; error: boolean } | null>(null);
+  /** מחיקת הגשה: לחיצה ראשונה מבקשת אישור, ואפשר להשאיר את הנקודות */
+  protected readonly confirmDelete = signal(false);
+  protected readonly reverseOnDelete = signal(true);
 
   protected readonly missionOptions = computed<SelectOption<number>[]>(() => [
     { value: 0, label: 'כל המשימות' },
@@ -180,6 +183,8 @@ export default class ApprovalsPage {
     await this.release();
     this.selectedId.set(id);
     this.mode.set('idle');
+    this.confirmDelete.set(false);
+    this.reverseOnDelete.set(true);
     this.note.set('');
     this.bonus.set(0);
     this.visibility.set(this.selected()?.visibility ?? 'Private');
@@ -231,6 +236,35 @@ export default class ApprovalsPage {
       await this.decide('revise', this.note().trim());
     } else if (this.mode() === 'reject') {
       await this.decide('reject', this.note().trim() || null);
+    }
+  }
+
+  /** יש נקודות שאפשר לבטל: רק הגשה שאושרה וקיבלה נקודות */
+  protected canReverse(s: QueueItem): boolean {
+    return s.status === 'Approved' && (s.pointsAwarded ?? 0) + s.bonusPoints > 0;
+  }
+
+  protected async deleteSubmission(): Promise<void> {
+    const s = this.selected();
+    if (!s) return;
+    if (!this.confirmDelete()) {
+      this.confirmDelete.set(true);
+      setTimeout(() => this.confirmDelete.set(false), 5000);
+      return;
+    }
+    this.confirmDelete.set(false);
+    this.busy.set(true);
+    const reverse = this.canReverse(s) && this.reverseOnDelete();
+    try {
+      const r = await this.api.deleteSubmission(s.submissionId, reverse);
+      this.flash(r.reversed ? `ההגשה נמחקה ובוטלו ${r.reversed} נקודות` : 'ההגשה נמחקה');
+      this.selectedId.set(null);
+      await this.load();
+    } catch (e) {
+      const st = e instanceof HttpErrorResponse ? e.error?.status : null;
+      this.flash(st === 'Insufficient' ? 'הנקודות כבר נוצלו. אפשר למחוק בלי לבטל אותן (להוריד את הסימון).' : errorText(e), true);
+    } finally {
+      this.busy.set(false);
     }
   }
 

@@ -80,5 +80,18 @@
 
 .bc { display: grid; gap: 10px; .btn { justify-self: start; } }
 .danger-zone { border-color: rgba(244, 164, 147, 0.35); p { margin: 0 0 10px; } }
+.danger-zone .confirm-word {
+  display: grid;
+  gap: 6px;
+  max-width: 320px;
+  margin-bottom: 10px;
+  font-weight: 600;
+  b { color: var(--status-error, #f4a493); }
+  input {
+    padding: 9px 12px; border: 1px solid var(--glass-border); border-radius: 12px;
+    background: rgba(255, 255, 255, 0.07); color: var(--color-cream); font: inherit; font-size: 16px; font-weight: 400;
+  }
+}
+.danger-zone .btn app-icon { width: 18px; height: 18px; }
 
 .control.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

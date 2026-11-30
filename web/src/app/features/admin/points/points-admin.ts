@@ -203,6 +203,25 @@ export default class PointsAdmin {
     }
   }
 
+  /** איפוס מלא: רק אחרי שכותבים את המילה */
+  protected readonly resetWord = signal('');
+
+  protected async resetAll(): Promise<void> {
+    if (this.resetWord().trim() !== 'איפוס') return;
+    this.busy.set(true);
+    try {
+      const r = await this.api.resetAll();
+      this.resetWord.set('');
+      this.flash(`האיפוס הושלם. נמחקו ${r.submissions} הגשות ו־${r.transactions} תנועות`);
+      await this.loadDash();
+      if (this.wallets()) await this.loadWallets();
+    } catch (e) {
+      this.flash(errorText(e), true);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async resetTest(): Promise<void> {
     if (!this.confirmReset()) {
       this.confirmReset.set(true);

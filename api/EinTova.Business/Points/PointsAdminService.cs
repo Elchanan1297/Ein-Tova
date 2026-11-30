@@ -23,6 +23,8 @@ public interface IPointsAdminService
     Task<dynamic> DecideAsync(int submissionId, string decision, DecideRequest req, string admin);
     Task<IEnumerable<dynamic>> ApproveBulkAsync(BulkApproveRequest req, string admin);
     Task<dynamic> PublishAsync(int submissionId, PublishRequest req, string admin);
+    /// <summary>מחיקת הגשה בכל סטטוס (גם אחרי פרסום), עם הקובץ שלה. Insufficient = הנקודות כבר נוצלו</summary>
+    Task<dynamic> DeleteSubmissionAsync(int submissionId, bool reversePoints, string admin);
 
     Task<dynamic> GrantAsync(PointsGrantRequest req, string admin);
     Task<dynamic> ReverseAsync(ReverseRequest req, string admin);
@@ -30,6 +32,8 @@ public interface IPointsAdminService
     Task<IEnumerable<dynamic>> GuestTransactionsAsync(int guestId);
     Task<dynamic> SetTestGuestAsync(int guestId, bool isTest, string admin);
     Task<dynamic> ResetTestDataAsync(string admin);
+    /// <summary>איפוס מלא של עולם הנקודות לכל המוזמנים (הקטלוג נשאר). confirm חייב להיות "RESET"</summary>
+    Task<dynamic> ResetAllAsync(string? confirm, string admin);
     Task<object> DashboardAsync();
     Task<dynamic> BroadcastAsync(BroadcastRequest req, string admin);
 
@@ -112,6 +116,43 @@ internal sealed class PointsAdminService(
             await notifier.AllGuestsAsync(PointsEvents.FeedChanged); // אולי נוסף לפיד או הוסר ממנו
         }
         return res;
+    }
+
+    public async Task<dynamic> DeleteSubmissionAsync(int submissionId, bool reversePoints, string admin)
+    {
+        var res = await repo.AdminDeleteSubmissionAsync(submissionId, reversePoints, admin);
+        if ((string)res.Status != "OK") return res;
+        if (res.MediaKey is string key) await DeleteFile(key);
+        await notifier.GuestAsync((int)res.GuestId, PointsEvents.WalletChanged);
+        await notifier.AdminsAsync(PointsEvents.QueueChanged);
+        if ((int)res.Reversed > 0) goal.Touch();
+        if ((bool)res.WasPublic)
+        {
+            await show.PointsAsync("wall");
+            await notifier.AllGuestsAsync(PointsEvents.FeedChanged);
+        }
+        return new DeleteSubmissionResult("OK", (int)res.Reversed);
+    }
+
+    public async Task<dynamic> ResetAllAsync(string? confirm, string admin)
+    {
+        var (res, keys) = await repo.AdminResetPointsAllAsync(confirm ?? "", admin);
+        if ((string)res.Status != "OK") return res;
+        foreach (var key in keys) await DeleteFile(key);
+        goal.Touch();
+        await notifier.AllGuestsAsync(PointsEvents.WalletChanged);
+        await notifier.AllGuestsAsync(PointsEvents.FeedChanged);
+        await notifier.AdminsAsync(PointsEvents.QueueChanged);
+        await show.PointsAsync("wall");
+        await show.PointsAsync("auction");
+        await show.PointsAsync("raffle");
+        return res;
+    }
+
+    async Task DeleteFile(string key)
+    {
+        try { await files.DeleteAsync(key); }
+        catch (Exception e) { log.LogWarning(e, "Could not delete submission file {Key}", key); }
     }
 
     public async Task<dynamic> GrantAsync(PointsGrantRequest req, string admin)

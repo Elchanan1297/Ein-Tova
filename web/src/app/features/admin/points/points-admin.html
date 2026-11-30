@@ -249,6 +249,21 @@
         {{ confirmReset() ? 'בטוח? ללחוץ שוב למחיקה' : 'איפוס נתוני בדיקה' }}
       </button>
     </section>
+
+    <section class="card lg danger-zone">
+      <h2>איפוס מלא של הנקודות</h2>
+      <p class="muted">
+        מתחילים מאפס, לכל המוזמנים: היתרות, ההגשות (כולל קבצים), ההתראות, הקניות, המתנות, ההצעות במכירות והכרטיסים בהגרלות.
+        המשימות, החנות, המכירות, ההגרלות והיעד נשארים. מכירות והגרלות חוזרות לטיוטה, והמלאי בחנות חוזר.
+        נקודות אוטומטיות מהמשחק יחזרו לבד תוך דקה למי שכבר שיחק. אי אפשר לשחזר.
+      </p>
+      <label class="confirm-word"><span>כדי לאשר, כתבו <b>איפוס</b></span>
+        <input type="text" autocomplete="off" [value]="resetWord()" (input)="resetWord.set($any($event.target).value)" />
+      </label>
+      <button type="button" class="b btn danger" [disabled]="busy() || resetWord().trim() !== 'איפוס'" (click)="resetAll()">
+        <app-icon name="trash" /> איפוס מלא
+      </button>
+    </section>
   } @else {
     <app-eye-loader [size]="40" label="טוען" />
   }

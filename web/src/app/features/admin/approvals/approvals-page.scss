@@ -100,3 +100,16 @@ kbd { padding: 0 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.2); font: 
 .gifts { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none;
   li { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); } }
 .gmain { display: grid; gap: 6px; }
+
+// מחיקת הגשה (בכל סטטוס)
+.remove {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 600; input { width: 18px; height: 18px; accent-color: var(--color-gold); } }
+  .btn { display: flex; align-items: center; gap: 6px; app-icon { width: 18px; height: 18px; } }
+  .btn.confirm { background: rgba(244, 164, 147, 0.2); }
+  small { font-size: 13px; }
+}

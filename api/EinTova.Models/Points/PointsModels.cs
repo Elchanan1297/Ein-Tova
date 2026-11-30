@@ -24,6 +24,15 @@ public record BulkApproveRequest(int[] Ids, string? Visibility);
 public record PublishRequest(string Visibility, string? PublishAt);
 public record PointsGrantRequest(int GuestId, string Kind, int Amount, string? Reason, string? Key);
 public record ReverseRequest(int TxnId, string? Reason);
+
+/// <summary>מחיקת הגשה. ReversePoints: לבטל גם את הנקודות שקיבלה (ברירת מחדל)</summary>
+public record DeleteSubmissionRequest(bool ReversePoints = true);
+
+/// <summary>תוצאת מחיקת הגשה: כמה נקודות בוטלו</summary>
+public record DeleteSubmissionResult(string Status, int Reversed);
+
+/// <summary>איפוס מלא של הנקודות. Confirm חייב להיות "RESET"</summary>
+public record ResetPointsRequest(string? Confirm);
 public record BroadcastRequest(string? Title, string? Body, string? Link);
 public record SetFlagRequest(bool Value);
 

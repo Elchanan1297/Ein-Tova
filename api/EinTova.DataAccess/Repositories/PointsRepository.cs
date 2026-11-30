@@ -159,6 +159,18 @@ internal sealed class PointsRepository(SqlConnection db) : RepositoryBase(db)
         return (res, keys);
     }
 
+    public Task<dynamic> AdminDeleteSubmissionAsync(int submissionId, bool reversePoints, string admin) =>
+        Db.QueryFirstAsync(StoredProcedures.AdminDeleteSubmission,
+            new { SubmissionId = submissionId, ReversePoints = reversePoints, Admin = admin }, commandType: Sp);
+
+    public async Task<(dynamic Result, List<string> MediaKeys)> AdminResetPointsAllAsync(string confirm, string admin)
+    {
+        using var m = await Db.QueryMultipleAsync(StoredProcedures.AdminResetPointsAll, new { Confirm = confirm, Admin = admin }, commandType: Sp, commandTimeout: 120);
+        var res = await m.ReadFirstAsync();
+        var keys = m.IsConsumed ? [] : (await m.ReadAsync<string>()).ToList();
+        return (res, keys);
+    }
+
     public async Task<(dynamic Summary, List<dynamic> Recent)> AdminDashboardAsync()
     {
         using var m = await Db.QueryMultipleAsync(StoredProcedures.AdminPointsDashboard, commandType: Sp);

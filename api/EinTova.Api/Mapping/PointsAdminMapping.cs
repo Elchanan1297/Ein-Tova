@@ -47,6 +47,8 @@ public static class PointsAdminMapping
                 PointsFeature.FromStatus(await svc.DecideAsync(id, decision, r, Name(u))));
         admin.MapPost("/submissions/bulk-approve", async (BulkApproveRequest r, ClaimsPrincipal u, IPointsAdminService svc) =>
             Results.Ok(await svc.ApproveBulkAsync(r, Name(u))));
+        admin.MapPost("/submissions/{id:int}/delete", async (int id, DeleteSubmissionRequest r, ClaimsPrincipal u, IPointsAdminService svc) =>
+            PointsFeature.FromStatus(await svc.DeleteSubmissionAsync(id, r.ReversePoints, Name(u))));
         admin.MapPost("/submissions/{id:int}/publish", async (int id, PublishRequest r, ClaimsPrincipal u, IPointsAdminService svc) =>
             PointsFeature.FromStatus(await svc.PublishAsync(id, r, Name(u))));
 
@@ -60,6 +62,8 @@ public static class PointsAdminMapping
             PointsFeature.FromStatus(await svc.ReverseAsync(r, Name(u))));
         admin.MapPost("/points/reset-test", async (ClaimsPrincipal u, IPointsAdminService svc) =>
             PointsFeature.FromStatus(await svc.ResetTestDataAsync(Name(u))));
+        admin.MapPost("/points/reset-all", async (ResetPointsRequest r, ClaimsPrincipal u, IPointsAdminService svc) =>
+            PointsFeature.FromStatus(await svc.ResetAllAsync(r.Confirm, Name(u))));
         admin.MapPost("/guests/{id:int}/test", async (int id, SetFlagRequest r, ClaimsPrincipal u, IPointsAdminService svc) =>
             PointsFeature.FromStatus(await svc.SetTestGuestAsync(id, r.Value, Name(u))));
         admin.MapPost("/broadcast", async (BroadcastRequest r, ClaimsPrincipal u, IPointsAdminService svc) =>
