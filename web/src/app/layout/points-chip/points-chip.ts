@@ -44,7 +44,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 
       <dialog #dlg class="panel lg" aria-labelledby="ntf-title" (click)="backdrop($event)" (close)="closed()">
         <header>
-          <h2 id="ntf-title">התראות</h2>
+          <h2 id="ntf-title" tabindex="-1">התראות</h2>
           <button type="button" class="b x" aria-label="סגירה" (click)="dlg.close()"><app-icon name="x" /></button>
         </header>
         @if (items() === null) {
@@ -140,7 +140,7 @@ import { Icon } from '../../shared/ui/icon/icon';
       padding-inline: 16px 56px;
       background: rgba(30, 34, 53, 0.97);
     }
-    h2 { margin: 4px 0 0; font: 700 22px var(--font-display); color: var(--color-gold); }
+    h2 { margin: 4px 0 0; font: 700 22px var(--font-display); color: var(--color-gold); outline: none; }
     /* סגירה בפינה העליונה (שמאל ב־RTL), כמו בכל חלון */
     .x {
       position: absolute;
@@ -155,7 +155,7 @@ import { Icon } from '../../shared/ui/icon/icon';
       transition: background-color 0.2s, color 0.2s;
       app-icon { width: 18px; height: 18px; }
       &:hover { background: rgba(255, 255, 255, 0.08); color: var(--color-cream); }
-      &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: -2px; }
+      &:focus-visible { outline: none; background: rgba(255, 255, 255, 0.12); color: var(--color-cream); }
     }
     ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
     li { border-radius: 14px; background: rgba(255, 255, 255, 0.05); &.new { background: rgba(217, 182, 111, 0.14); } }
@@ -193,7 +193,10 @@ export class PointsChip {
   }
 
   protected async open(): Promise<void> {
-    this.dlg()?.nativeElement.showModal();
+    const d = this.dlg()?.nativeElement;
+    d?.showModal();
+    // מיקוד על הכותרת ולא על כפתור הסגירה (אחרת מופיעה עליו מסגרת מיקוד כבר בפתיחה)
+    d?.querySelector<HTMLElement>('#ntf-title')?.focus();
     await this.loadItems();
     const top = this.items()?.[0]?.notificationId;
     if (this.unread() && top) {
