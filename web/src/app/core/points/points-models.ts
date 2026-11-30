@@ -292,3 +292,17 @@ Object.assign(ACTION_ERRORS, {
   Ended: 'המכירה כבר נגמרה.',
   TooLow: 'מישהו הציע יותר. נסו סכום גבוה יותר.',
 });
+
+// ---------- הפיד המשפחתי ----------
+export interface FeedItem {
+  submissionId: number;
+  guestName: string;
+  familyName: string;
+  missionTitle: string;
+  inputType: InputType;
+  payloadText: string | null;
+  mediaKind: 'image' | 'audio' | null;
+  /** כתובת חתומה לקובץ */
+  mediaUrl: string | null;
+  publishedAt: string;
+}

@@ -58,6 +58,8 @@ public static class PointsEvents
     public const string Milestone = "milestone";
     /// <summary>לכולם: המכירה הפומבית השתנתה (הצעה, הארכה, סגירה). הלקוח מושך מחדש</summary>
     public const string AuctionChanged = "auctionChanged";
+    /// <summary>לכולם: הפיד המשפחתי השתנה (פריט פורסם או הוסר)</summary>
+    public const string FeedChanged = "feedChanged";
     /// <summary>לכולם: הגרלה נפתחה / הוגרלה / בוטלה</summary>
     public const string RaffleChanged = "raffleChanged";
 }

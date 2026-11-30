@@ -76,6 +76,10 @@ internal sealed class PointsRepository(SqlConnection db) : RepositoryBase(db)
     public Task<dynamic> MarkReadAsync(int guestId, int? upToId) =>
         Db.QueryFirstAsync(StoredProcedures.MarkNotificationsRead, new { GuestId = guestId, UpToId = upToId }, commandType: Sp);
 
+    /// <summary>הפיד המשפחתי: רק מאושר ומפורסם ל־Family (הבדיקה בפרוצדורה)</summary>
+    public Task<IEnumerable<dynamic>> GetFamilyFeedAsync(int skip, int take) =>
+        Db.QueryAsync(StoredProcedures.GetFamilyFeed, new { Skip = skip, Take = take }, commandType: Sp);
+
     // ---------- אוטומטי ----------
     public async Task<List<(int GuestId, int MissionId, int Amount)>> GrantAutoAsync(string eventName, int guestId) =>
         (await Db.QueryAsync<(int, int, int)>(StoredProcedures.PointsGrantAuto, new { Event = eventName, GuestId = guestId }, commandType: Sp)).ToList();

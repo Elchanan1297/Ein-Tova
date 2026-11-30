@@ -20,6 +20,8 @@ public interface IPointsService
     Task<dynamic> ResubmitAsync(int guestId, int submissionId, SubmissionInput input);
     Task<dynamic> CancelAsync(int guestId, int submissionId);
     Task<object> NotificationsAsync(int guestId);
+    /// <summary>הפיד המשפחתי, עם כתובות חתומות לתמונות ולהקלטות</summary>
+    Task<object> FeedAsync(int skip, int take);
     Task<dynamic> MarkReadAsync(int guestId, int? upToId);
     /// <summary>הקובץ של הגשה, אחרי בדיקת החתימה בכתובת</summary>
     Task<(Stream Stream, string ContentType)?> OpenMediaAsync(int submissionId, long exp, string? sig);
@@ -85,6 +87,15 @@ internal sealed class PointsService(PointsRepository repo, SubmissionFiles files
     }
 
     public Task<dynamic> MarkReadAsync(int guestId, int? upToId) => repo.MarkReadAsync(guestId, upToId);
+
+    public async Task<object> FeedAsync(int skip, int take)
+    {
+        var items = (await repo.GetFamilyFeedAsync(skip, take)).ToList();
+        foreach (IDictionary<string, object?> row in items)
+            row["mediaUrl"] = row["MediaKind"] is null ? null : files.Url((int)row["SubmissionId"]!);
+        var total = items.Count > 0 ? (int)items[0].Total : 0;
+        return new { items, total };
+    }
 
     public async Task<(Stream Stream, string ContentType)?> OpenMediaAsync(int submissionId, long exp, string? sig)
     {

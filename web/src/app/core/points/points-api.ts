@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AppNotification, GiftReceived, GiftRecipient, GiftSent, Goal, Mission, MissionDetail, MyRedemption, MySubmission, Reward,
-  SubmitResult, Txn, Wallet, Auction, Raffle,
+  SubmitResult, Txn, Wallet, Auction, Raffle, FeedItem,
 } from './points-models';
 
 /** תוכן הגשה מהטופס. הקובץ כבר מוקטן בלקוח (תמונה) או מוקלט (שמע) */
@@ -116,6 +116,11 @@ export class PointsApi {
     return firstValueFrom(
       this.http.post<{ status: string }>(`/api/raffles/${raffleId}/tickets`, { count }, { headers: new HttpHeaders({ 'Idempotency-Key': key }) }),
     );
+  }
+
+  /** הפיד המשפחתי: רק מה שאושר ופורסם לפיד (השרת בודק) */
+  feed(skip = 0): Promise<{ items: FeedItem[]; total: number }> {
+    return firstValueFrom(this.http.get<{ items: FeedItem[]; total: number }>(`/api/feed?skip=${skip}&take=20`));
   }
 
   goal(): Promise<Goal> {

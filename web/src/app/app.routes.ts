@@ -45,6 +45,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/shop/shop-page'),
       },
       {
+        path: 'feed',
+        canActivate: [pointsGuard],
+        data: { feature: 'missions' },
+        loadComponent: () => import('./features/feed/feed-page'),
+      },
+      {
         path: 'auction',
         canActivate: [pointsGuard],
         data: { feature: 'auctions' },

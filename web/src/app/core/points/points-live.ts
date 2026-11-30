@@ -29,6 +29,8 @@ export class PointsLive {
   /** המכירה הפומבית / ההגרלות השתנו */
   readonly auction = signal(0);
   readonly raffle = signal(0);
+  /** הפיד המשפחתי השתנה */
+  readonly feed = signal(0);
   /** אבן דרך שהושגה עכשיו (לחגיגה קצרה). null אחרי שהוצגה */
   readonly milestone = signal<{ title: string; threshold: number; message: string | null } | null>(null);
   readonly connected = signal(false);
@@ -53,6 +55,7 @@ export class PointsLive {
     this.goal.update((n) => n + 1);
     this.auction.update((n) => n + 1);
     this.raffle.update((n) => n + 1);
+    this.feed.update((n) => n + 1);
   }
 
   private async start(): Promise<void> {
@@ -73,6 +76,7 @@ export class PointsLive {
       hub.on('goalChanged', () => this.goal.update((n) => n + 1));
       hub.on('auctionChanged', () => this.auction.update((n) => n + 1));
       hub.on('raffleChanged', () => this.raffle.update((n) => n + 1));
+      hub.on('feedChanged', () => this.feed.update((n) => n + 1));
       hub.on('milestone', (m: { title: string; threshold: number; message: string | null }) => {
         this.milestone.set(m);
         this.goal.update((n) => n + 1);

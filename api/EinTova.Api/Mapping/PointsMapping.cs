@@ -47,6 +47,10 @@ public static class PointsMapping
             return await Run(async () => await svc.SubmitAsync(TokenService.GuestId(u), id, key, await ReadInputAsync(req)));
         }).DisableAntiforgery().RequireRateLimiting(RateLimits.GuestWrite);
 
+        // הפיד המשפחתי: רק מה שאושר ופורסם ל"פיד משפחתי"
+        app.MapGroup("/api/feed").RequireAuthorization(AuthPolicies.Guest).RequireFeature(c => c.MissionsEnabled)
+            .MapGet("", async (int? skip, int? take, IPointsService svc) => Results.Ok(await svc.FeedAsync(skip ?? 0, take ?? 20)));
+
         var subs = app.MapGroup("/api/submissions").RequireAuthorization(AuthPolicies.Guest).RequireFeature(c => c.MissionsEnabled);
 
         subs.MapPut("/{id:int}", async (int id, HttpRequest req, ClaimsPrincipal u, IPointsService svc) =>

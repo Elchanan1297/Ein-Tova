@@ -84,6 +84,7 @@ internal sealed class PointsAdminService(
             {
                 goal.Touch();
                 if (Visibility(req.Visibility) == "Screen") await show.PointsAsync("wall");
+                if (Visibility(req.Visibility) == "Family") await notifier.AllGuestsAsync(PointsEvents.FeedChanged);
             }
         }
         return res;
@@ -97,6 +98,7 @@ internal sealed class PointsAdminService(
         await notifier.AdminsAsync(PointsEvents.QueueChanged);
         goal.Touch();
         if (Visibility(req.Visibility) == "Screen") await show.PointsAsync("wall");
+        if (Visibility(req.Visibility) == "Family") await notifier.AllGuestsAsync(PointsEvents.FeedChanged);
         return rows;
     }
 
@@ -107,6 +109,7 @@ internal sealed class PointsAdminService(
         {
             await notifier.AdminsAsync(PointsEvents.QueueChanged);
             await show.PointsAsync("wall"); // נוסף למסך או הוסר ממנו
+            await notifier.AllGuestsAsync(PointsEvents.FeedChanged); // אולי נוסף לפיד או הוסר ממנו
         }
         return res;
     }

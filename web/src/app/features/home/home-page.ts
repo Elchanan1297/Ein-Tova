@@ -37,6 +37,10 @@ export default class HomePage {
       : this.config.pointsEnabled()
         ? [{ path: '/me', label: 'הנקודות שלי', icon: 'coin', tone: 'gold', wide: true } satisfies Tile]
         : []),
+    // הפיד המשפחתי: מה שאישרנו לפרסם מהמשימות
+    ...(this.config.missionsEnabled()
+      ? [{ path: '/feed', label: 'מהמשפחה', icon: 'heart', tone: 'blue', wide: true } satisfies Tile]
+      : []),
     // אחרי סיום המשחק
     ...(this.config.resultsPublished()
       ? [{ path: '/results', label: 'תוצאות וסטטיסטיקות', icon: 'trophy', tone: 'gold', wide: true } satisfies Tile]

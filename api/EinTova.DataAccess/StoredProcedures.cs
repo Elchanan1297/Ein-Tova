@@ -162,4 +162,7 @@ internal static class StoredProcedures
     public const string AdminCancelRaffle = "usp_AdminCancelRaffle";
     public const string AdminAlbumItems = "usp_AdminAlbumItems";
     public const string GetShowRaffle = "usp_GetShowRaffle";
+
+    // הפיד המשפחתי (026)
+    public const string GetFamilyFeed = "usp_GetFamilyFeed";
 }
