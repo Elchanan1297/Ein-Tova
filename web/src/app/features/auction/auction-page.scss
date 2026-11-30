@@ -1,0 +1,32 @@
+:host { display: grid; gap: 16px; padding-top: 40px; }
+.head {
+  h1 { font-family: var(--font-display); color: var(--color-gold); }
+  .bal { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; b { color: var(--color-gold); font-size: 18px; } app-coin { width: 22px; height: 22px; } }
+}
+.card {
+  display: grid; gap: 14px; padding: 20px 18px; border-radius: var(--radius-card);
+  &::after { content: none; }
+  img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 16px; }
+  h2 { margin: 0; font: 700 26px var(--font-display); color: var(--color-gold); }
+}
+.desc { margin: 0; white-space: pre-line; color: rgba(248, 243, 234, 0.85); }
+.now { display: grid; justify-items: center; gap: 2px; padding: 12px; border-radius: 18px; background: rgba(217, 182, 111, 0.12); }
+.lbl { font-size: 14px; color: rgba(248, 243, 234, 0.7); }
+.price { font: 700 56px / 1 var(--font-display); color: var(--color-gold); }
+.lead { font-weight: 600; &.mine { color: #9fdcb5; } }
+.clock { margin: 0; text-align: center; font-size: 18px; b { font-size: 24px; font-variant-numeric: tabular-nums; } &.hot b { color: #f4a493; } }
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chip { min-height: 54px; border-radius: 16px; font-size: 19px; font-weight: 700; text-align: center; &::after { content: none; } }
+.custom { display: flex; gap: 8px; input { flex: 1; min-width: 0; } button { min-height: 52px; padding: 0 20px; border-radius: var(--radius-pill); font-weight: 700; &:disabled { opacity: 0.55; } } }
+input {
+  padding: 13px 14px; border: 1px solid var(--glass-border); border-radius: 16px; background: rgba(255, 255, 255, 0.07);
+  color: var(--color-cream); font: inherit; font-size: 17px;
+  &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
+}
+.confirm { display: grid; gap: 10px; p { margin: 0; } }
+.main { min-height: 54px; border-radius: var(--radius-pill); font-size: 18px; font-weight: 700; text-align: center; &:disabled { opacity: 0.55; } }
+.ended { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: rgba(217, 182, 111, 0.14);
+  app-coin { width: 44px; height: 44px; } p { margin: 0; } }
+.muted { color: rgba(248, 243, 234, 0.7); margin: 0; }
+.err { margin: 0; color: #f4a493; }
+.note { color: rgba(248, 243, 234, 0.75); }

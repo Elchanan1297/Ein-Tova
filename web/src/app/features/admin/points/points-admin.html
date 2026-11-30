@@ -14,6 +14,7 @@
   <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'wallets'" (click)="setTab('wallets')">יתרות</button>
   <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'rewards'" (click)="setTab('rewards')">חנות ומימושים</button>
   <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'goal'" (click)="setTab('goal')">יעד</button>
+  <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'auctions'" (click)="setTab('auctions')">מכירות, הגרלות ואלבום</button>
   <button type="button" role="tab" class="b" [attr.aria-selected]="tab() === 'settings'" (click)="setTab('settings')">הדלקה והגדרות</button>
 </div>
 
@@ -144,6 +145,9 @@
 @if (tab() === 'goal') {
   <div class="panel" role="tabpanel"><app-goal-panel /></div>
 }
+@if (tab() === 'auctions') {
+  <div class="panel" role="tabpanel"><app-auctions-panel /></div>
+}
 
 <!-- ===== הגדרות ===== -->
 <div class="panel" role="tabpanel" [hidden]="tab() !== 'settings'">
@@ -172,6 +176,21 @@
       <div class="tile card lg">
         <div class="meta"><strong>משימות בזק</strong><small>נפתחות מ"הפעלת בזק" בדף המשימות</small></div>
         <label class="check control"><input type="checkbox" [checked]="f.flashEnabled" (change)="patch('flashEnabled', $any($event.target).checked)" /> {{ f.flashEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>מכירה פומבית</strong><small>מכירות מוגדרות בטאב "מכירות, הגרלות ואלבום"</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.auctionsEnabled" (change)="patch('auctionsEnabled', $any($event.target).checked)" /> {{ f.auctionsEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>הגרלות</strong><small>כרטיסים בנקודות, הגרלה בשרת</small></div>
+        <label class="check control"><input type="checkbox" [checked]="f.rafflesEnabled" (change)="patch('rafflesEnabled', $any($event.target).checked)" /> {{ f.rafflesEnabled ? 'פעיל' : 'כבוי' }}</label>
+      </div>
+      <div class="tile card lg">
+        <div class="meta"><strong>מכירה: הארכה ברגע האחרון</strong><small>הצעה ב־X השניות האחרונות מאריכה ב־Y שניות</small></div>
+        <div class="control two">
+          <input type="number" min="0" max="600" aria-label="שניות אחרונות" [value]="f.auctionSnipeSec" (input)="patch('auctionSnipeSec', +$any($event.target).value)" />
+          <input type="number" min="0" max="600" aria-label="הארכה בשניות" [value]="f.auctionExtendSec" (input)="patch('auctionExtendSec', +$any($event.target).value)" />
+        </div>
       </div>
       <div class="tile card lg">
         <div class="meta"><strong>מתנה: טווח נקודות</strong><small>מינימום ומקסימום למתנה אחת</small></div>

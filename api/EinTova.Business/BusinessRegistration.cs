@@ -42,6 +42,7 @@ public static class BusinessRegistration
         services.AddScoped<AiRepository>();
         services.AddScoped<PointsRepository>();
         services.AddScoped<EngagementRepository>();
+        services.AddScoped<AuctionsRepository>();
         return services;
     }
 
@@ -93,6 +94,10 @@ public static class BusinessRegistration
         services.AddHostedService<GoalPulse>();
         services.AddScoped<IEngagementService, EngagementService>();
         services.AddScoped<IEngagementAdminService, EngagementAdminService>();
+        // שלב ג׳: מכירה פומבית (נסגרת לבד כשהזמן נגמר), הגרלות ואלבום
+        services.AddScoped<IAuctionsService, AuctionsService>();
+        services.AddScoped<IAuctionsAdminService, AuctionsAdminService>();
+        services.AddHostedService<AuctionTicker>();
         return services;
     }
 }

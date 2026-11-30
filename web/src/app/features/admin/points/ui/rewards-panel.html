@@ -19,6 +19,7 @@
               <span class="chip">{{ r.stock === null ? 'בלי הגבלת מלאי' : 'מלאי ' + r.stock }}</span>
               @if (r.requiresApproval) { <span class="chip">באישור</span> }
               @if (r.isSecret) { <span class="chip"><app-icon name="lock" /> סודי</span> }
+              @if (r.surpriseJson) { <span class="chip gold"><app-icon name="gift" /> תיבת הפתעה</span> }
               <span class="chip" [class.ok]="r.isActive" [class.off]="!r.isActive">{{ r.isActive ? 'פעיל' : 'מושהה' }}</span>
             </div>
             <small class="muted">{{ r.redeemed }} מומשו · {{ r.pending }} מחכים</small>
@@ -91,6 +92,9 @@
       <label>זמין מ־ <small>ריק = מיד</small> <input type="datetime-local" [value]="form().availableFrom" (input)="patch('availableFrom', $any($event.target).value)" /></label>
       <label>זמין עד <small>ריק = בלי סוף</small> <input type="datetime-local" [value]="form().availableTo" (input)="patch('availableTo', $any($event.target).value)" /></label>
     </div>
+    <label>תיבת הפתעה <small>לא חובה. שורה לכל תוכן אפשרי, למשל "ריקוד עם אבא | 3". המספר אחרי | הוא הסיכוי היחסי</small>
+      <textarea rows="3" [value]="form().surprise" (input)="patch('surprise', $any($event.target).value)"></textarea>
+    </label>
     <label class="check"><input type="checkbox" [checked]="form().requiresApproval" (change)="patch('requiresApproval', $any($event.target).checked)" /> דורש אישור (הנקודות נשמרות עד שמאשרים)</label>
     <label class="check"><input type="checkbox" [checked]="form().isSecret" (change)="patch('isSecret', $any($event.target).checked)" /> סודי (לא מופיע לפני "זמין מ־")</label>
     <label class="check"><input type="checkbox" [checked]="form().isActive" (change)="patch('isActive', $any($event.target).checked)" /> פעיל</label>

@@ -142,4 +142,24 @@ internal static class StoredProcedures
     public const string AdminGetGoal = "usp_AdminGetGoal";
     public const string AdminSaveGoal = "usp_AdminSaveGoal";
     public const string AdminLaunchFlash = "usp_AdminLaunchFlash";
+
+    // נקודות, שלב ג׳ (025)
+    public const string GetCurrentAuction = "usp_GetCurrentAuction";
+    public const string PlaceBid = "usp_PlaceBid";
+    public const string CloseAuction = "usp_CloseAuction";
+    public const string AuctionsDue = "usp_AuctionsDue";
+    public const string AdminListAuctions = "usp_AdminListAuctions";
+    public const string AdminSaveAuction = "usp_AdminSaveAuction";
+    public const string AdminOpenAuction = "usp_AdminOpenAuction";
+    public const string AdminCancelAuction = "usp_AdminCancelAuction";
+    public const string GetRaffles = "usp_GetRaffles";
+    public const string BuyRaffleTickets = "usp_BuyRaffleTickets";
+    public const string AdminListRaffles = "usp_AdminListRaffles";
+    public const string AdminSaveRaffle = "usp_AdminSaveRaffle";
+    public const string AdminOpenRaffle = "usp_AdminOpenRaffle";
+    public const string GetRaffleEntries = "usp_GetRaffleEntries";
+    public const string RecordRaffleDraw = "usp_RecordRaffleDraw";
+    public const string AdminCancelRaffle = "usp_AdminCancelRaffle";
+    public const string AdminAlbumItems = "usp_AdminAlbumItems";
+    public const string GetShowRaffle = "usp_GetShowRaffle";
 }

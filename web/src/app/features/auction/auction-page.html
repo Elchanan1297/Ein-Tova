@@ -1,0 +1,74 @@
+<header class="head rise">
+  <h1>מכירה פומבית</h1>
+  <p class="bal"><app-coin /> <b>{{ available() }}</b> {{ config.currencyName() }} זמינות להצעה</p>
+</header>
+
+@if (auction() === undefined) {
+  @if (failed()) {
+    <p class="note" role="alert">לא הצלחנו לטעון את המכירה. נסו שוב בעוד רגע.</p>
+  } @else {
+    <app-eye-loader [size]="48" label="טוען" />
+  }
+} @else if (auction() === null) {
+  <p class="note">אין מכירה פתוחה כרגע. נודיע כשתיפתח.</p>
+} @else if (auction(); as a) {
+  <article class="card lg rise">
+    @if (a.imageUrl) { <img [src]="a.imageUrl" alt="" /> }
+    <h2>{{ a.title }}</h2>
+    @if (a.description) { <p class="desc">{{ a.description }}</p> }
+
+    @if (a.status === 'Open') {
+      <div class="now">
+        <span class="lbl">{{ a.leaderBid ? 'ההצעה הגבוהה' : 'מחיר פתיחה' }}</span>
+        <strong class="price"><app-count-up [value]="a.leaderBid ?? a.startPrice" /></strong>
+        @if (a.iAmLeader) {
+          <span class="lead mine">ההצעה שלך מובילה</span>
+        } @else if (a.leaderName) {
+          <span class="lead">מוביל/ה: {{ a.leaderName }}</span>
+        }
+      </div>
+      <p class="clock" [class.hot]="secondsLeft() <= 15" aria-live="polite">
+        נשארו <b dir="ltr">{{ clock() }}</b>
+      </p>
+
+      @if (confirming(); as c) {
+        <div class="confirm">
+          <p><strong>להציע {{ c }}?</strong> הנקודות יישמרו בצד. אם מישהו יציע יותר, הן יחזרו אליך מיד.</p>
+          @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+          <button type="button" class="b lg gs press main" [disabled]="busy()" (click)="bid()">
+            @if (busy()) { <app-eye-loader [size]="22" label="שולח" /> } @else { כן, להציע }
+          </button>
+          <button type="button" class="b lg press main" (click)="confirming.set(null)">חזרה</button>
+        </div>
+      } @else {
+        @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+        @if (quick().length) {
+          <div class="quick">
+            @for (n of quick(); track n) {
+              <button type="button" class="b lg press chip" (click)="ask(n)">{{ n }}</button>
+            }
+          </div>
+          <div class="custom">
+            <input type="number" inputmode="numeric" [min]="a.minNext" placeholder="סכום אחר" [value]="amount() ?? ''"
+              (input)="amount.set(+$any($event.target).value || null)" />
+            <button type="button" class="b lg gs press" [disabled]="!amount() || amount()! < a.minNext || amount()! > available()" (click)="ask(amount()!)">להציע</button>
+          </div>
+          <small class="muted">הצעה מינימלית: {{ a.minNext }}. הצעה בשניות האחרונות מאריכה את המכירה.</small>
+        } @else if (!a.iAmLeader) {
+          <p class="muted">אין מספיק נקודות פנויות להצעה הבאה ({{ a.minNext }}).</p>
+        }
+      }
+    } @else {
+      <div class="ended">
+        @if (a.iAmWinner) {
+          <app-coin [shine]="true" />
+          <p><strong>זכית!</strong> ב־{{ a.finalPrice }} {{ config.currencyName() }}.</p>
+        } @else if (a.winnerName) {
+          <p>המכירה נסגרה. <strong>{{ a.winnerName }}</strong> זכה/תה ב־{{ a.finalPrice }}.</p>
+        } @else {
+          <p>המכירה נסגרה בלי הצעות.</p>
+        }
+      </div>
+    }
+  </article>
+}

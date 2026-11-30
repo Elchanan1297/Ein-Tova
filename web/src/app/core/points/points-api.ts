@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AppNotification, GiftReceived, GiftRecipient, GiftSent, Goal, Mission, MissionDetail, MyRedemption, MySubmission, Reward,
-  SubmitResult, Txn, Wallet,
+  SubmitResult, Txn, Wallet, Auction, Raffle,
 } from './points-models';
 
 /** תוכן הגשה מהטופס. הקובץ כבר מוקטן בלקוח (תמונה) או מוקלט (שמע) */
@@ -74,9 +74,9 @@ export class PointsApi {
   }
 
   /** key: מפתח קבוע לקנייה (לחיצה כפולה / ניסיון חוזר = קנייה אחת) */
-  redeem(rewardId: number, key: string): Promise<{ status: string; redemptionStatus: string; price: number }> {
+  redeem(rewardId: number, key: string): Promise<{ status: string; redemptionStatus: string; price: number; revealText: string | null; revealImageUrl: string | null }> {
     return firstValueFrom(
-      this.http.post<{ status: string; redemptionStatus: string; price: number }>(`/api/rewards/${rewardId}/redeem`, null, {
+      this.http.post<{ status: string; redemptionStatus: string; price: number; revealText: string | null; revealImageUrl: string | null }>(`/api/rewards/${rewardId}/redeem`, null, {
         headers: new HttpHeaders({ 'Idempotency-Key': key }),
       }),
     );
@@ -93,6 +93,28 @@ export class PointsApi {
   sendGift(body: { toGuestId: number; amount: number; message: string | null; anonymous: boolean }, key: string): Promise<{ status: string; messageStatus: string }> {
     return firstValueFrom(
       this.http.post<{ status: string; messageStatus: string }>('/api/gifts', body, { headers: new HttpHeaders({ 'Idempotency-Key': key }) }),
+    );
+  }
+
+  // ---------- שלב ג׳ ----------
+  /** null = אין מכירה פתוחה (ולא נסגרה לאחרונה) */
+  async auction(): Promise<Auction | null> {
+    return (await firstValueFrom(this.http.get<Auction | null>('/api/auction'))) ?? null;
+  }
+
+  bid(auctionId: number, amount: number, key: string): Promise<{ status: string; endsAt: string }> {
+    return firstValueFrom(
+      this.http.post<{ status: string; endsAt: string }>(`/api/auction/${auctionId}/bid`, { amount }, { headers: new HttpHeaders({ 'Idempotency-Key': key }) }),
+    );
+  }
+
+  raffles(): Promise<Raffle[]> {
+    return firstValueFrom(this.http.get<Raffle[]>('/api/raffles'));
+  }
+
+  buyTickets(raffleId: number, count: number, key: string): Promise<{ status: string }> {
+    return firstValueFrom(
+      this.http.post<{ status: string }>(`/api/raffles/${raffleId}/tickets`, { count }, { headers: new HttpHeaders({ 'Idempotency-Key': key }) }),
     );
   }
 

@@ -11,8 +11,9 @@ export const pointsGuard: CanActivateFn = async (route) => {
   const feature = route.data?.['feature'] as string | undefined;
   const need =
     feature === 'missions' ? p?.missionsEnabled
-    : feature === 'rewards' ? p?.rewardsEnabled
+    : feature === 'rewards' ? p?.rewardsEnabled || p?.rafflesEnabled
     : feature === 'gifts' ? p?.giftsEnabled
+    : feature === 'auctions' ? p?.auctionsEnabled
     : p?.pointsEnabled;
   return need === true ? true : router.createUrlTree(['/home']);
 };

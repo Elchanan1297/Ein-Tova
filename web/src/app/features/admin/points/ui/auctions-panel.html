@@ -1,0 +1,101 @@
+<section class="card lg">
+  <h2>מכירה פומבית</h2>
+  <p class="muted">הצעה שומרת נקודות אצל המציע (לא מחייבת). הצעה גבוהה יותר מחזירה את הנקודות לקודם. בסוף הזמן המכירה נסגרת לבד, ורק הזוכה משלם.
+    הצעה בשניות האחרונות מאריכה את הזמן (בהגדרות).</p>
+  @if (auctions() === null) {
+    <app-eye-loader [size]="32" label="טוען" />
+  } @else {
+    <ul class="list">
+      @for (x of auctions(); track x.auctionId) {
+        <li class="row">
+          <div class="main">
+            <strong>{{ x.title }}</strong>
+            <div class="meta">
+              <span class="chip" [class.gold]="x.status === 'Open'" [class.ok]="x.status === 'Closed'">{{ status[x.status] }}</span>
+              <span class="chip">פתיחה {{ x.startPrice }} · מדרגה {{ x.step }} · {{ x.durationSec / 60 }} דק׳</span>
+              @if (x.status === 'Open') { <span class="live">{{ x.leaderBid ? x.leaderBid + ' (' + x.leaderName + ')' : 'אין הצעות' }} · נשארו {{ left(x.endsAt) }}</span> }
+              @if (x.status === 'Closed') { <span>{{ x.winnerName ? 'זכה/תה: ' + x.winnerName + ' ב־' + x.finalPrice : 'בלי הצעות' }}</span> }
+              <small class="muted">{{ x.bids }} הצעות</small>
+            </div>
+          </div>
+          <div class="tools">
+            @if (x.status === 'Draft') {
+              <button type="button" class="b lg gs press btn" [disabled]="busy()" (click)="auction(x, 'open')">פתיחה עכשיו</button>
+            }
+            @if (x.status === 'Open') {
+              <button type="button" class="b btn" [disabled]="busy()" (click)="auction(x, 'close')">{{ confirm() === 'a' + x.auctionId + 'close' ? 'בטוח? סגירה' : 'סגירה עכשיו' }}</button>
+            }
+            @if (x.status === 'Draft' || x.status === 'Open') {
+              <button type="button" class="b btn danger" [disabled]="busy()" (click)="auction(x, 'cancel')">{{ confirm() === 'a' + x.auctionId + 'cancel' ? 'בטוח? ביטול' : 'ביטול' }}</button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">עוד אין מכירות.</li>
+      }
+    </ul>
+  }
+  <form class="new" (submit)="$event.preventDefault(); createAuction()">
+    <label class="wide">מכירה חדשה: מה מוכרים <input type="text" maxlength="120" [value]="a().title" (input)="patchA('title', $any($event.target).value)" /></label>
+    <label>מחיר פתיחה <input type="number" min="1" [value]="a().startPrice" (input)="patchA('startPrice', +$any($event.target).value)" /></label>
+    <label>מדרגה <input type="number" min="1" [value]="a().step" (input)="patchA('step', +$any($event.target).value)" /></label>
+    <label>דקות <input type="number" min="1" max="120" [value]="a().minutes" (input)="patchA('minutes', +$any($event.target).value)" /></label>
+    <label class="wide">תיאור <small>לא חובה</small> <input type="text" maxlength="1000" [value]="a().description" (input)="patchA('description', $any($event.target).value)" /></label>
+    <button type="submit" class="b lg gs press btn" [disabled]="busy() || !a().title.trim()"><app-icon name="plus" /> יצירת טיוטה</button>
+  </form>
+</section>
+
+<section class="card lg">
+  <h2>הגרלות</h2>
+  <p class="muted">כל כרטיס הוא סיכוי. ההגרלה נעשית בשרת, פעם אחת, והתוצאה לא משתנה. ביטול מחזיר את כל הכרטיסים.</p>
+  @if (raffles() === null) {
+    <app-eye-loader [size]="32" label="טוען" />
+  } @else {
+    <ul class="list">
+      @for (x of raffles(); track x.raffleId) {
+        <li class="row">
+          <div class="main">
+            <strong>{{ x.title }}</strong>
+            <div class="meta">
+              <span class="chip" [class.gold]="x.status === 'Open'" [class.ok]="x.status === 'Drawn'">{{ status[x.status] }}</span>
+              <span class="chip">{{ x.ticketPrice }} לכרטיס · עד {{ x.maxTicketsPerGuest }} · {{ x.winnersCount }} זוכים</span>
+              <small class="muted">{{ x.totalTickets }} כרטיסים · {{ x.players }} משתתפים</small>
+              @if (x.status === 'Drawn') { <span class="live">זוכים: {{ winners(x.winnersJson) }}</span> }
+            </div>
+          </div>
+          <div class="tools">
+            @if (x.status === 'Draft') {
+              <button type="button" class="b lg gs press btn" [disabled]="busy()" (click)="raffle(x, 'open')">פתיחה</button>
+            }
+            @if (x.status === 'Open') {
+              <button type="button" class="b lg gs press btn" [disabled]="busy()" (click)="draw(x)">{{ confirm() === 'r' + x.raffleId + 'draw' ? 'בטוח? להגריל עכשיו' : 'הגרלה' }}</button>
+            }
+            @if (x.status === 'Draft' || x.status === 'Open') {
+              <button type="button" class="b btn danger" [disabled]="busy()" (click)="raffle(x, 'cancel')">{{ confirm() === 'r' + x.raffleId + 'cancel' ? 'בטוח? ביטול' : 'ביטול' }}</button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">עוד אין הגרלות.</li>
+      }
+    </ul>
+  }
+  <form class="new" (submit)="$event.preventDefault(); createRaffle()">
+    <label class="wide">הגרלה חדשה: על מה מגרילים <input type="text" maxlength="120" [value]="r().title" (input)="patchR('title', $any($event.target).value)" /></label>
+    <label>מחיר כרטיס <input type="number" min="1" [value]="r().ticketPrice" (input)="patchR('ticketPrice', +$any($event.target).value)" /></label>
+    <label>כרטיסים למשתתף <input type="number" min="1" max="100" [value]="r().maxTicketsPerGuest" (input)="patchR('maxTicketsPerGuest', +$any($event.target).value)" /></label>
+    <label>זוכים <input type="number" min="1" max="20" [value]="r().winnersCount" (input)="patchR('winnersCount', +$any($event.target).value)" /></label>
+    <label class="wide">תיאור <small>לא חובה</small> <input type="text" maxlength="1000" [value]="r().description" (input)="patchR('description', $any($event.target).value)" /></label>
+    <button type="submit" class="b lg gs press btn" [disabled]="busy() || !r().title.trim()"><app-icon name="plus" /> יצירת טיוטה</button>
+  </form>
+</section>
+
+<section class="card lg">
+  <h2>אלבום ברכות לאבא</h2>
+  <p class="muted">כל מה שאושר ופורסם ל"אלבום לאבא" (בלי משתמשי בדיקה), כקובץ ZIP: דף אחד מוכן להדפסה, עם התמונות וההקלטות.</p>
+  <button type="button" class="b lg gs press btn" [disabled]="busy()" (click)="album()"><app-icon name="upload" /> הורדת האלבום</button>
+</section>
+
+@if (toast(); as t) {
+  <p class="toast lg" [class.error]="t.error" role="status">{{ t.text }}</p>
+}

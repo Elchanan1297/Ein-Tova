@@ -6,11 +6,12 @@ import { TXN_TEXT } from '../../../core/points/points-models';
 import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { connectPointsAdmin } from '../data/points-admin-live';
+import { AuctionsPanel } from './ui/auctions-panel';
 import { GoalPanel } from './ui/goal-panel';
 import { RewardsPanel } from './ui/rewards-panel';
 import { ADMIN_ERRORS, AdminTxn, PointsAdminApi, PointsDashboard, WalletRow } from '../data/points-admin-api';
 
-type Tab = 'summary' | 'wallets' | 'rewards' | 'goal' | 'settings';
+type Tab = 'summary' | 'wallets' | 'rewards' | 'goal' | 'auctions' | 'settings';
 
 interface SettingsForm {
   pointsEnabled: boolean;
@@ -29,6 +30,10 @@ interface SettingsForm {
   giftDailyLimit: number;
   giftAllowAnonymous: boolean;
   giftRequireApproval: boolean;
+  auctionsEnabled: boolean;
+  rafflesEnabled: boolean;
+  auctionSnipeSec: number;
+  auctionExtendSec: number;
 }
 
 const SETTING_ERRORS: Record<string, string> = {
@@ -39,6 +44,8 @@ const SETTING_ERRORS: Record<string, string> = {
   giftMin: 'מתנה: המינימום בין 1 ל־100,000, ולא מעל המקסימום.',
   giftMax: 'מתנה: המקסימום בין 1 ל־100,000.',
   giftDailyLimit: 'מתנות ליום: בין 1 ל־100.',
+  auctionSnipeSec: 'שניות אחרונות: בין 0 ל־600.',
+  auctionExtendSec: 'הארכה: בין 0 ל־600 שניות.',
 };
 
 /**
@@ -47,7 +54,7 @@ const SETTING_ERRORS: Record<string, string> = {
  */
 @Component({
   selector: 'app-points-admin',
-  imports: [DatePipe, RouterLink, EyeLoader, Icon, RewardsPanel, GoalPanel],
+  imports: [DatePipe, RouterLink, EyeLoader, Icon, RewardsPanel, GoalPanel, AuctionsPanel],
   templateUrl: './points-admin.html',
   styleUrls: ['./ui/points-admin-common.scss', './points-admin.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -256,6 +263,10 @@ export default class PointsAdmin {
         giftDailyLimit: Number(s['giftDailyLimit'] ?? 5),
         giftAllowAnonymous: s['giftAllowAnonymous'] === '1',
         giftRequireApproval: s['giftRequireApproval'] !== '0',
+        auctionsEnabled: s['auctionsEnabled'] === '1',
+        rafflesEnabled: s['rafflesEnabled'] === '1',
+        auctionSnipeSec: Number(s['auctionSnipeSec'] ?? 15),
+        auctionExtendSec: Number(s['auctionExtendSec'] ?? 30),
       };
       this.form.set(f);
       this.saved.set(f);

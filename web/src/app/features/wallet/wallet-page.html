@@ -20,9 +20,10 @@
   @if (w.reserved > 0) {
     <p class="hint rise">{{ w.reserved }} נקודות שמורות לתגמול שמחכה לאישור</p>
   }
-  @if (config.rewardsEnabled() || config.giftsEnabled()) {
+  @if (config.rewardsEnabled() || config.rafflesEnabled() || config.giftsEnabled() || config.auctionsEnabled()) {
     <div class="row-btns rise" style="--d: 0.12s">
-      @if (config.rewardsEnabled()) { <a class="b lg press btn2" routerLink="/shop"><app-icon name="gift" /> לחנות</a> }
+      @if (config.auctionsEnabled()) { <a class="b lg press btn2" routerLink="/auction"><app-icon name="trophy" /> מכירה פומבית</a> }
+      @if (config.rewardsEnabled() || config.rafflesEnabled()) { <a class="b lg press btn2" routerLink="/shop"><app-icon name="gift" /> {{ config.rewardsEnabled() ? 'לחנות' : 'הגרלות' }}</a> }
       @if (config.giftsEnabled()) { <a class="b lg press btn2" routerLink="/gift"><app-icon name="heart" /> לתת במתנה</a> }
     </div>
   }

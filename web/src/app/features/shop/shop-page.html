@@ -12,7 +12,11 @@
     <p>
       <strong>{{ d.name }}</strong>
       {{ d.pending ? 'נשלח לאישור. הנקודות שמורות בינתיים.' : 'שלך! נעדכן כשזה בדרך אליך.' }}
+      @if (d.reveal) {
+        <span class="reveal">בתוך התיבה: <strong>{{ d.reveal }}</strong></span>
+      }
     </p>
+    @if (d.revealImage) { <img class="reveal-img" [src]="d.revealImage" alt="" /> }
     <button type="button" class="b x" aria-label="סגירה" (click)="done.set(null)"><app-icon name="x" /></button>
   </div>
 }
@@ -23,7 +27,7 @@
   } @else {
     <app-eye-loader [size]="48" label="טוען את החנות" />
   }
-} @else if (rewards()!.length === 0) {
+} @else if (rewards()!.length === 0 && config.rewardsEnabled()) {
   <p class="note">החנות עוד ריקה. בקרוב יהיו כאן הפתעות.</p>
 } @else {
   <ul class="grid">
@@ -39,6 +43,7 @@
             <span class="price"><app-coin /> {{ r.price }}</span>
             @if (r.stock !== null && r.state === 'Available') { <small>נשארו {{ r.stock }}</small> }
             @if (r.requiresApproval) { <small>באישור</small> }
+            @if (r.isSurprise) { <small class="box">תיבת הפתעה</small> }
           </div>
         </div>
         @if (r.state === 'Available') {
@@ -53,6 +58,45 @@
   </ul>
 }
 
+@if (raffles().length) {
+  <section class="raffles rise" aria-labelledby="rf-title">
+    <h2 id="rf-title">הגרלות</h2>
+    <ul class="grid">
+      @for (r of raffles(); track r.raffleId) {
+        <li class="card lg">
+          @if (r.imageUrl) { <img [src]="r.imageUrl" alt="" loading="lazy" /> }
+          <div class="body">
+            <strong>{{ r.title }}</strong>
+            @if (r.description) { <p>{{ r.description }}</p> }
+            <div class="meta">
+              <span class="price"><app-coin /> {{ r.ticketPrice }} לכרטיס</span>
+              <small>יש לך {{ r.myTickets }} מתוך {{ r.maxTicketsPerGuest }}</small>
+              <small>{{ r.totalTickets }} כרטיסים בסך הכול</small>
+            </div>
+          </div>
+          @if (r.status === 'Drawn') {
+            <p class="won" [class.me]="r.iWon">{{ r.iWon ? 'זכית! מזל טוב!' : 'הוגרל: ' + winners(r).join(', ') }}</p>
+          } @else if (r.canBuy && r.myTickets < r.maxTicketsPerGuest) {
+            <div class="tickets">
+              <button type="button" class="b step" aria-label="פחות" (click)="setCount(r, count(r) - 1)">−</button>
+              <span class="n" aria-live="polite">{{ count(r) }}</span>
+              <button type="button" class="b step" aria-label="עוד" (click)="setCount(r, count(r) + 1)">+</button>
+              <button type="button" class="b lg gs press buy" [disabled]="raffleBusy() === r.raffleId || available() < r.ticketPrice * count(r)" (click)="buyTickets(r)">
+                @if (raffleBusy() === r.raffleId) { <app-eye-loader [size]="22" label="קונה" /> } @else { {{ count(r) === 1 ? 'כרטיס' : count(r) + ' כרטיסים' }} ב־{{ r.ticketPrice * count(r) }} }
+              </button>
+            </div>
+          } @else {
+            <span class="state">{{ r.canBuy ? 'יש לך את כל הכרטיסים' : 'הקנייה נסגרה, מחכים להגרלה' }}</span>
+          }
+          @if (raffleMsg()?.id === r.raffleId) {
+            <p [class.err]="raffleMsg()!.error" role="status">{{ raffleMsg()!.text }}</p>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 @if (mine().length) {
   <section class="mine lg rise" aria-labelledby="mine-title">
     <h2 id="mine-title">התגמולים שלי</h2>
@@ -62,6 +106,7 @@
           <span class="what"><strong>{{ m.name }}</strong><small>{{ m.price }} {{ config.currencyName() }}</small></span>
           <span class="status" [attr.data-status]="m.status">{{ redemptionText[m.status] }}</span>
         </li>
+        @if (m.revealText) { <li class="note-row">בתוך התיבה: {{ m.revealText }}</li> }
         @if (m.note) { <li class="note-row">{{ m.note }}</li> }
       }
     </ul>

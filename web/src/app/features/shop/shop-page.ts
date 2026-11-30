@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { ConfigStore } from '../../core/config/config-store';
 import { newActionKey } from '../../core/points/action-key';
 import { PointsApi } from '../../core/points/points-api';
-import { ACTION_ERRORS, MyRedemption, REDEMPTION_TEXT, Reward } from '../../core/points/points-models';
+import { ACTION_ERRORS, MyRedemption, REDEMPTION_TEXT, Raffle, Reward } from '../../core/points/points-models';
 import { PointsLive } from '../../core/points/points-live';
 import { WalletStore } from '../../core/points/wallet-store';
 import { Coin } from '../../shared/ui/coin/coin';
@@ -42,7 +42,12 @@ export default class ShopPage {
   protected readonly picked = signal<Reward | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly done = signal<{ name: string; pending: boolean } | null>(null);
+  protected readonly done = signal<{ name: string; pending: boolean; reveal: string | null; revealImage: string | null } | null>(null);
+  protected readonly raffles = signal<Raffle[]>([]);
+  protected readonly ticketCount = signal<Record<number, number>>({});
+  protected readonly raffleBusy = signal<number | null>(null);
+  protected readonly raffleMsg = signal<{ id: number; text: string; error: boolean } | null>(null);
+  private raffleKeys: Record<number, string> = {};
   protected readonly stateText = STATE_TEXT;
   protected readonly redemptionText = REDEMPTION_TEXT;
   private key = newActionKey();
@@ -60,6 +65,57 @@ export default class ShopPage {
       this.live.missions();
       untracked(() => void this.load());
     });
+    effect(() => {
+      this.live.raffle();
+      this.live.wallet();
+      const on = this.config.rafflesEnabled();
+      untracked(() => (on ? void this.loadRaffles() : this.raffles.set([])));
+    });
+  }
+
+  protected count(r: Raffle): number {
+    return this.ticketCount()[r.raffleId] ?? 1;
+  }
+
+  protected setCount(r: Raffle, n: number): void {
+    const max = r.maxTicketsPerGuest - r.myTickets;
+    this.ticketCount.update((c) => ({ ...c, [r.raffleId]: Math.max(1, Math.min(max, n)) }));
+    delete this.raffleKeys[r.raffleId];
+  }
+
+  protected winners(r: Raffle): string[] {
+    try {
+      return r.winnersJson ? (JSON.parse(r.winnersJson) as { FullName: string }[]).map((w) => w.FullName) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  protected async buyTickets(r: Raffle): Promise<void> {
+    if (this.raffleBusy()) return;
+    const n = this.count(r);
+    this.raffleBusy.set(r.raffleId);
+    this.raffleMsg.set(null);
+    this.raffleKeys[r.raffleId] ??= newActionKey();
+    try {
+      await this.api.buyTickets(r.raffleId, n, this.raffleKeys[r.raffleId]);
+      delete this.raffleKeys[r.raffleId];
+      this.raffleMsg.set({ id: r.raffleId, text: n === 1 ? 'כרטיס אחד בפנים. בהצלחה!' : `${n} כרטיסים בפנים. בהצלחה!`, error: false });
+      void this.wallet.load();
+      await this.loadRaffles();
+    } catch (e) {
+      this.raffleMsg.set({ id: r.raffleId, text: errorText(e), error: true });
+    } finally {
+      this.raffleBusy.set(null);
+    }
+  }
+
+  private async loadRaffles(): Promise<void> {
+    try {
+      this.raffles.set(await this.api.raffles());
+    } catch {
+      // ההגרלות לא קריטיות לחנות
+    }
   }
 
   protected open(r: Reward): void {
@@ -80,7 +136,7 @@ export default class ShopPage {
     this.error.set(null);
     try {
       const res = await this.api.redeem(r.rewardId, this.key);
-      this.done.set({ name: r.name, pending: res.redemptionStatus === 'Pending' });
+      this.done.set({ name: r.name, pending: res.redemptionStatus === 'Pending', reveal: res.revealText, revealImage: res.revealImageUrl });
       this.close();
       void this.wallet.load();
       await this.load();
@@ -92,6 +148,12 @@ export default class ShopPage {
   }
 
   private async load(): Promise<void> {
+    // רק הגרלות דלוקות (בלי חנות): אין מה לטעון כאן
+    if (!this.config.rewardsEnabled()) {
+      this.rewards.set([]);
+      this.mine.set([]);
+      return;
+    }
     try {
       const [rewards, mine] = await Promise.all([this.api.rewards(), this.api.myRedemptions()]);
       this.rewards.set(rewards);

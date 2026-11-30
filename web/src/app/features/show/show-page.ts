@@ -4,6 +4,8 @@ import { ShowApi } from './data/show-api';
 import { GoalScene } from './scenes/goal-scene';
 import { GreetingsScene } from './scenes/greetings-scene';
 import { WallScene } from './scenes/wall-scene';
+import { AuctionScene } from './scenes/auction-scene';
+import { RaffleScene } from './scenes/raffle-scene';
 import { LeaderboardScene } from './scenes/leaderboard-scene';
 import { OpeningScene } from './scenes/opening-scene';
 import { QuizScene } from './scenes/quiz-scene';
@@ -14,13 +16,13 @@ import { ShowStore } from './show-store';
 
 /**
  * מסך המצגת (מחשב מחובר למקרן/טלוויזיה). מה שמוצג נשלט מהניהול, או מהמקלדת:
- * 0 פתיחת האירוע (קריינות) · 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · 6 יעד משפחתי · 7 קיר ברכות · W הכרזת זוכה · F מסך מלא
+ * 0 פתיחת האירוע (קריינות) · 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · 6 יעד משפחתי · 7 קיר ברכות · 8 מכירה פומבית · 9 הגרלה · W הכרזת זוכה · F מסך מלא
  * רווח עצירה/המשך (קריינות או סרטון) · R מההתחלה
  * בחידון: ← השאלה הבאה · → הקודמת · Enter חשיפת התשובה · A אוטומטי
  */
 @Component({
   selector: 'app-show-page',
-  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene, GoalScene, WallScene],
+  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene, GoalScene, WallScene, AuctionScene, RaffleScene],
   providers: [ShowStore],
   templateUrl: './show-page.html',
   styleUrl: './show-page.scss',
@@ -108,6 +110,8 @@ export default class ShowPage {
         case 'Digit5': await this.api.setScene('stats'); break;
         case 'Digit6': await this.api.setScene('goal'); break;
         case 'Digit7': await this.api.setScene('wall'); break;
+        case 'Digit8': await this.api.setScene('auction'); break;
+        case 'Digit9': await this.api.setScene('raffle'); break;
         // RTL: שמאלה = קדימה
         case 'ArrowLeft': if (this.inQuiz()) await this.api.quiz('next'); else return; break;
         case 'ArrowRight': if (this.inQuiz()) await this.api.quiz('prev'); else return; break;

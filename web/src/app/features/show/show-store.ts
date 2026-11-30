@@ -4,7 +4,7 @@ import { AdminSession } from '../../core/auth/admin-session';
 import { AdminGreeting, AdminVoiceClip, ContentApi } from '../admin/data/content-api';
 import { Leaderboard } from '../leaderboard/data/leaderboard-models';
 import { ShowApi, ShowOpening, ShowState } from './data/show-api';
-import { MilestonePayload, ShowPoints, ShowPointsApi } from './data/show-points';
+import { MilestonePayload, ShowPoints, ShowPointsApi, ShowStage } from './data/show-points';
 
 /**
  * מצב המסך הגדול: חיבור SignalR שמקבל את הסצנה ואת לוח התוצאות.
@@ -27,6 +27,10 @@ export class ShowStore {
   readonly points = signal<ShowPoints | null>(null);
   /** אבן דרך שהושגה עכשיו: חגיגה מעל כל סצנה */
   readonly milestone = signal<MilestonePayload | null>(null);
+  /** מכירה והגרלה (שלב ג׳) */
+  readonly stage = signal<ShowStage | null>(null);
+  /** עולה בכל הגרלה חדשה: סצנת ההגרלה מריצה את האנימציה פעם אחת */
+  readonly drawCue = signal(0);
   private readonly pointsApi = inject(ShowPointsApi);
 
   private winnerClips: AdminVoiceClip[] = [];
@@ -54,12 +58,19 @@ export class ShowStore {
     this.hub.on('leaderboard', (b: Leaderboard) => this.board.set(b));
     this.hub.on('points', (e: { type: string; payload: MilestonePayload | null }) => {
       if (e.type === 'milestone' && e.payload) this.milestone.set(e.payload);
+      if (e.type === 'auction' || e.type === 'raffle') {
+        void this.loadStage().then(() => {
+          if (e.type === 'raffle' && e.payload) this.drawCue.update((n) => n + 1);
+        });
+        return;
+      }
       void this.loadPoints();
     });
     this.hub.onreconnecting(() => this.connected.set(false));
     this.hub.onreconnected(() => {
       this.connected.set(true);
       void this.loadPoints();
+      void this.loadStage();
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
@@ -69,8 +80,12 @@ export class ShowStore {
     void this.connect();
     void this.loadContent();
     void this.loadPoints();
-    // גיבוי: אם אירוע הוחמץ, הבזק שנגמר והקיר מתעדכנים בכל זאת
-    const timer = setInterval(() => void this.loadPoints(), 30_000);
+    void this.loadStage();
+    // גיבוי: אם אירוע הוחמץ, הבזק שנגמר, הקיר והמכירה מתעדכנים בכל זאת
+    const timer = setInterval(() => {
+      void this.loadPoints();
+      void this.loadStage();
+    }, 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
@@ -96,6 +111,14 @@ export class ShowStore {
       this.points.set(await this.pointsApi.load());
     } catch {
       // בלי נתוני נקודות: הסצנות האלה מציגות טעינה
+    }
+  }
+
+  async loadStage(): Promise<void> {
+    try {
+      this.stage.set(await this.pointsApi.stage());
+    } catch {
+      // בלי נתונים: הסצנות מציגות טעינה
     }
   }
 

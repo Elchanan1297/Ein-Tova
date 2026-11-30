@@ -27,12 +27,31 @@ interface RewardForm {
   isActive: boolean;
   isSecret: boolean;
   sortOrder: number;
+  /** תיבת הפתעה: שורה לכל תוכן, "טקסט | משקל" (משקל לא חובה) */
+  surprise: string;
 }
 
 const EMPTY: RewardForm = {
   rewardId: null, name: '', description: '', imageUrl: '', price: 100, stock: '', maxPerParticipant: '1',
-  availableFrom: '', availableTo: '', requiresApproval: false, isActive: false, isSecret: false, sortOrder: 0,
+  availableFrom: '', availableTo: '', requiresApproval: false, isActive: false, isSecret: false, sortOrder: 0, surprise: '',
 };
+
+function surpriseToText(json: string | null): string {
+  if (!json) return '';
+  try {
+    return (JSON.parse(json) as { text: string; weight?: number }[]).map((o) => (o.weight && o.weight !== 1 ? `${o.text} | ${o.weight}` : o.text)).join('\n');
+  } catch {
+    return '';
+  }
+}
+
+function surpriseFromText(text: string): { text: string; weight: number }[] | null {
+  const rows = text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [t, w] = l.split('|').map((x) => x.trim());
+    return { text: t, weight: Math.max(1, Math.round(Number(w) || 1)) };
+  });
+  return rows.length ? rows : null;
+}
 
 /** תגמולים בחנות (יצירה ועריכה), ומימושים: אישור / דחייה (הנקודות חוזרות) / "נמסר" */
 @Component({
@@ -85,7 +104,7 @@ export class RewardsPanel {
             rewardId: r.rewardId, name: r.name, description: r.description ?? '', imageUrl: r.imageUrl ?? '', price: r.price,
             stock: r.stock?.toString() ?? '', maxPerParticipant: r.maxPerParticipant?.toString() ?? '',
             availableFrom: toLocal(r.availableFrom), availableTo: toLocal(r.availableTo), requiresApproval: r.requiresApproval,
-            isActive: r.isActive, isSecret: r.isSecret, sortOrder: r.sortOrder,
+            isActive: r.isActive, isSecret: r.isSecret, sortOrder: r.sortOrder, surprise: surpriseToText(r.surpriseJson),
           }
         : EMPTY,
     );
@@ -105,7 +124,7 @@ export class RewardsPanel {
         price: Number(f.price), stock: f.stock.trim() ? Number(f.stock) : null,
         maxPerParticipant: f.maxPerParticipant.trim() ? Number(f.maxPerParticipant) : null,
         availableFrom: toIso(f.availableFrom), availableTo: toIso(f.availableTo), requiresApproval: f.requiresApproval,
-        isActive: f.isActive, isSecret: f.isSecret, sortOrder: Number(f.sortOrder),
+        isActive: f.isActive, isSecret: f.isSecret, sortOrder: Number(f.sortOrder), surprise: surpriseFromText(f.surprise),
       });
       this.dialog()?.nativeElement.close();
       this.flash('נשמר');
@@ -163,7 +182,7 @@ export class RewardsPanel {
 
 const FIELD: Record<string, string> = {
   name: 'שם', description: 'תיאור', price: 'מחיר', stock: 'מלאי', maxPerParticipant: 'מגבלה למשתתף',
-  availableFrom: 'זמינות מ', availableTo: 'זמינות עד', imageUrl: 'תמונה',
+  availableFrom: 'זמינות מ', availableTo: 'זמינות עד', imageUrl: 'תמונה', surprise: 'תיבת הפתעה (לכל שורה טקסט, עד 500 תווים)',
 };
 
 function toIso(local: string): string | null {

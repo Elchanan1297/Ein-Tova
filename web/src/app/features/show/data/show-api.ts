@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats' | 'goal' | 'wall';
+export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle';
 
 export type MediaAction = 'play' | 'pause' | 'restart';
 

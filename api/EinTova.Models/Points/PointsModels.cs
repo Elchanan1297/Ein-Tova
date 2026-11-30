@@ -4,7 +4,8 @@ namespace EinTova.Models.Points;
 public record PointsConfig(
     bool PointsEnabled, bool MissionsEnabled, bool LeaderboardEnabled, string CurrencyName, bool Paused,
     bool RewardsEnabled = false, bool GiftsEnabled = false, bool GoalEnabled = false, bool FlashEnabled = false,
-    int GiftMin = 10, int GiftMax = 500, bool GiftAllowAnonymous = false)
+    int GiftMin = 10, int GiftMax = 500, bool GiftAllowAnonymous = false,
+    bool AuctionsEnabled = false, bool RafflesEnabled = false)
 {
     public static readonly PointsConfig Off = new(false, false, false, "נקודות טובות", false);
 }
@@ -33,6 +34,11 @@ public record LaunchFlashRequest(int Minutes);
 /// <summary>הגשה מסוימת על המסך (null = מהראשונה)</summary>
 public record ShowWallRequest(int? SubmissionId);
 
+// ---------- שלב ג׳ ----------
+public record BidRequest(int Amount);
+public record BuyTicketsRequest(int Count);
+public record ForceRequest(bool Force);
+
 /// <summary>אירועי SignalR (/hubs/points). בלי מטען: הלקוח מושך מחדש</summary>
 public static class PointsEvents
 {
@@ -50,4 +56,8 @@ public static class PointsEvents
     public const string GoalChanged = "goalChanged";
     /// <summary>לכולם: הגענו לאבן דרך (מטען: כותרת, סף, הודעה)</summary>
     public const string Milestone = "milestone";
+    /// <summary>לכולם: המכירה הפומבית השתנתה (הצעה, הארכה, סגירה). הלקוח מושך מחדש</summary>
+    public const string AuctionChanged = "auctionChanged";
+    /// <summary>לכולם: הגרלה נפתחה / הוגרלה / בוטלה</summary>
+    public const string RaffleChanged = "raffleChanged";
 }

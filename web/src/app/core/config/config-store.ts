@@ -32,6 +32,9 @@ export interface PointsFlags {
   giftMin?: number;
   giftMax?: number;
   giftAllowAnonymous?: boolean;
+  // שלב ג׳
+  auctionsEnabled?: boolean;
+  rafflesEnabled?: boolean;
 }
 
 /**
@@ -53,6 +56,8 @@ export class ConfigStore {
   readonly giftsEnabled = computed(() => this.config()?.points?.giftsEnabled === true);
   readonly goalEnabled = computed(() => this.config()?.points?.goalEnabled === true);
   readonly flashEnabled = computed(() => this.config()?.points?.flashEnabled === true);
+  readonly auctionsEnabled = computed(() => this.config()?.points?.auctionsEnabled === true);
+  readonly rafflesEnabled = computed(() => this.config()?.points?.rafflesEnabled === true);
 
   /** ההגדרות אחרי שנטענו (לשומרי ניווט). null אם הטעינה נכשלה */
   async ready(): Promise<PublicConfig | null> {

@@ -161,6 +161,40 @@ export interface AdminReward {
   sortOrder: number;
   redeemed: number;
   pending: number;
+  surpriseJson: string | null;
+}
+
+// ---------- שלב ג׳ ----------
+export interface AdminAuction {
+  auctionId: number;
+  title: string;
+  description: string | null;
+  imageUrl: string | null;
+  startPrice: number;
+  step: number;
+  durationSec: number;
+  status: 'Draft' | 'Open' | 'Closed' | 'Cancelled';
+  endsAt: string | null;
+  leaderBid: number | null;
+  leaderName: string | null;
+  winnerName: string | null;
+  finalPrice: number | null;
+  bids: number;
+}
+
+export interface AdminRaffle {
+  raffleId: number;
+  title: string;
+  description: string | null;
+  imageUrl: string | null;
+  ticketPrice: number;
+  maxTicketsPerGuest: number;
+  winnersCount: number;
+  closesAt: string | null;
+  status: 'Draft' | 'Open' | 'Drawn' | 'Cancelled';
+  totalTickets: number;
+  players: number;
+  winnersJson: string | null;
 }
 
 export interface AdminRedemption {
@@ -350,6 +384,41 @@ export class PointsAdminApi {
     return firstValueFrom(this.http.put<ActionResult>('/api/admin/goal', body));
   }
 
+  // ---------- שלב ג׳ ----------
+  auctions(): Promise<AdminAuction[]> {
+    return firstValueFrom(this.http.get<AdminAuction[]>('/api/admin/auctions'));
+  }
+
+  saveAuction(body: Record<string, unknown>): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>('/api/admin/auctions', body));
+  }
+
+  auctionAction(id: number, action: 'open' | 'close' | 'cancel'): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>(`/api/admin/auctions/${id}/${action}`, null));
+  }
+
+  raffles(): Promise<AdminRaffle[]> {
+    return firstValueFrom(this.http.get<AdminRaffle[]>('/api/admin/raffles'));
+  }
+
+  saveRaffle(body: Record<string, unknown>): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>('/api/admin/raffles', body));
+  }
+
+  raffleAction(id: number, action: 'open' | 'cancel'): Promise<ActionResult> {
+    return firstValueFrom(this.http.post<ActionResult>(`/api/admin/raffles/${id}/${action}`, null));
+  }
+
+  /** הגרלה בשרת, פעם אחת. אם כבר הוגרלה: alreadyDrawn והתוצאה הקיימת */
+  drawRaffle(id: number): Promise<{ status: string; alreadyDrawn: boolean; winners: { position: number; fullName: string; familyName: string }[] }> {
+    return firstValueFrom(this.http.post<{ status: string; alreadyDrawn: boolean; winners: { position: number; fullName: string; familyName: string }[] }>(`/api/admin/raffles/${id}/draw`, null));
+  }
+
+  /** ZIP של אלבום הברכות (index.html + קבצים) */
+  albumZip(): Promise<Blob> {
+    return firstValueFrom(this.http.get('/api/admin/album.zip', { responseType: 'blob' }));
+  }
+
   launchFlash(missionId: number, minutes: number): Promise<ActionResult> {
     return firstValueFrom(this.http.post<ActionResult>(`/api/admin/missions/${missionId}/flash`, { minutes }));
   }
@@ -383,4 +452,7 @@ export const ADMIN_ERRORS: Record<string, string> = {
   Used: 'יש למשימה הגשות או נקודות. אפשר להשהות אותה במקום למחוק.',
   BadValue: 'אחד הערכים לא תקין.',
   BadState: 'הפריט כבר במצב אחר. טענו מחדש.',
+  AnotherOpen: 'יש כבר מכירה פתוחה. קודם לסגור אותה.',
+  NotDraft: 'אפשר לערוך או לפתוח רק טיוטה.',
+  NotOpen: 'זה לא פתוח.',
 };

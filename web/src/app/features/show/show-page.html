@@ -13,6 +13,8 @@
       @case ('winner') { <app-winner-scene [winner]="show.state()?.winner ?? null" /> }
       @case ('stats') { <app-stats-scene /> }
       @case ('goal') { <app-goal-scene [data]="show.points()" /> }
+      @case ('auction') { <app-auction-scene [data]="show.stage()" /> }
+      @case ('raffle') { <app-raffle-scene [data]="show.stage()" [drawCue]="show.drawCue()" /> }
       @case ('wall') { <app-wall-scene [data]="show.points()" [selectedId]="show.state()?.wallItemId ?? null" [selectCue]="show.state()?.wallCue ?? 0" /> }
       @default { <app-welcome-scene /> }
     }
@@ -40,6 +42,6 @@
 @if (!started()) {
   <div class="start">
     <button type="button" class="b lg gs press" (click)="start()">התחלת המצגת</button>
-    <p>מסך מלא וקול. שליטה מהניהול (מצגת), או מהמקלדת: 0 פתיחת האירוע · 1 פתיחה · 2 תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות · 6 יעד · 7 קיר ברכות · W זוכה · F מסך מלא · רווח עצירה · R מההתחלה</p>
+    <p>מסך מלא וקול. שליטה מהניהול (מצגת), או מהמקלדת: 0 פתיחת האירוע · 1 פתיחה · 2 תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות · 6 יעד · 7 קיר ברכות · 8 מכירה · 9 הגרלה · W זוכה · F מסך מלא · רווח עצירה · R מההתחלה</p>
   </div>
 }

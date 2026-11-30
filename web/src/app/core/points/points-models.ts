@@ -143,6 +143,8 @@ export const TXN_TEXT: Record<string, string> = {
   Reversal: 'ביטול',
   GiftSent: 'מתנה שנתת',
   GiftReceived: 'מתנה שקיבלת',
+  AuctionWin: 'מכירה פומבית',
+  RaffleTicket: 'כרטיסי הגרלה',
   RewardPurchase: 'תגמול',
   Refund: 'החזר',
 };
@@ -162,6 +164,8 @@ export interface Reward {
   availableFrom: string | null;
   availableTo: string | null;
   requiresApproval: boolean;
+  /** תיבת הפתעה: התוכן נחשף בקנייה */
+  isSurprise: boolean;
   mine: number;
   state: RewardState;
 }
@@ -174,6 +178,9 @@ export interface MyRedemption {
   status: RedemptionStatus;
   note: string | null;
   createdAt: string;
+  /** תיבת הפתעה: מה יצא (אחרי אישור) */
+  revealText: string | null;
+  revealImageUrl: string | null;
 }
 
 export const REDEMPTION_TEXT: Record<RedemptionStatus, string> = {
@@ -240,3 +247,48 @@ export const ACTION_ERRORS: Record<string, string> = {
   DailyLimit: 'הגעת למספר המתנות להיום. אפשר שוב מחר.',
   AnonymousOff: 'מתנה בעילום שם לא פעילה.',
 };
+
+// ---------- שלב ג׳ ----------
+export interface Auction {
+  auctionId: number;
+  title: string;
+  description: string | null;
+  imageUrl: string | null;
+  startPrice: number;
+  step: number;
+  status: 'Open' | 'Closed';
+  endsAt: string;
+  leaderBid: number | null;
+  leaderName: string | null;
+  winnerName: string | null;
+  finalPrice: number | null;
+  minNext: number;
+  iAmLeader: boolean;
+  iAmWinner: boolean;
+  bids: number;
+  /** שעון השרת (UTC), לספירה לאחור מדויקת */
+  serverNow: string;
+}
+
+export interface Raffle {
+  raffleId: number;
+  title: string;
+  description: string | null;
+  imageUrl: string | null;
+  ticketPrice: number;
+  maxTicketsPerGuest: number;
+  winnersCount: number;
+  closesAt: string | null;
+  status: 'Open' | 'Drawn';
+  myTickets: number;
+  totalTickets: number;
+  canBuy: boolean;
+  winnersJson: string | null;
+  iWon: boolean;
+}
+
+Object.assign(ACTION_ERRORS, {
+  NotOpen: 'זה עוד לא פתוח, או שכבר נסגר.',
+  Ended: 'המכירה כבר נגמרה.',
+  TooLow: 'מישהו הציע יותר. נסו סכום גבוה יותר.',
+});
