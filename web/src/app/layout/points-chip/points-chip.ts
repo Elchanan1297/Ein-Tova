@@ -47,6 +47,8 @@ import { Icon } from '../../shared/ui/icon/icon';
           <h2 id="ntf-title" tabindex="-1">התראות</h2>
           <button type="button" class="b x" aria-label="סגירה" (click)="dlg.close()"><app-icon name="x" /></button>
         </header>
+        <!-- רק הרשימה גוללת, בתוך החלון המעוגל (הכותרת והסגירה קבועות) -->
+        <div class="scroll">
         @if (items() === null) {
           <app-eye-loader [size]="36" label="טוען התראות" />
         } @else if (items()!.length === 0) {
@@ -64,6 +66,7 @@ import { Icon } from '../../shared/ui/icon/icon';
             }
           </ul>
         }
+        </div>
       </dialog>
     }
   `,
@@ -122,23 +125,36 @@ import { Icon } from '../../shared/ui/icon/icon';
       width: min(92vw, 420px);
       max-height: min(80dvh, 640px);
       margin: calc(64px + env(safe-area-inset-top)) auto auto;
-      padding: 14px 16px 18px;
+      padding: 0;
       border-radius: var(--radius-card);
       color: var(--color-cream);
       background-color: rgba(30, 34, 53, 0.94);
-      overflow-y: auto;
+      overflow: hidden;
       &::after { content: none; }
       &::backdrop { background: rgba(10, 12, 22, 0.55); }
     }
-    /* הכותרת והסגירה נשארות למעלה כשהרשימה גוללת */
+    /* החלון לא גולל בעצמו: כותרת קבועה למעלה, והרשימה גוללת מתחתיה בתוך הגבול */
+    dialog[open] { display: flex; flex-direction: column; }
     header {
-      position: sticky;
-      top: -14px;
-      z-index: 1;
-      margin: -14px -16px 10px;
+      position: relative;
+      flex: none;
       padding: 14px 56px 10px 16px;
       padding-inline: 16px 56px;
-      background: rgba(30, 34, 53, 0.97);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      /* מקום לפס הגלילה בתוך החלון, ורווח מהפינות המעוגלות */
+      margin: 10px 6px 12px;
+      padding: 0 10px 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(217, 182, 111, 0.45) transparent;
+      &::-webkit-scrollbar { width: 6px; }
+      &::-webkit-scrollbar-track { background: transparent; }
+      &::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(217, 182, 111, 0.45); }
     }
     h2 { margin: 4px 0 0; font: 700 22px var(--font-display); color: var(--color-gold); outline: none; }
     /* סגירה בפינה העליונה (שמאל ב־RTL), כמו בכל חלון */
