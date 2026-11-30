@@ -16,6 +16,9 @@ public sealed class ShowState
     // קיר התוכן: הגשה שנבחרה ("הצג עכשיו"), וה־cue של הבחירה
     int? wallItemId;
     int wallCue;
+    // שקופית משלכם שמוצגת, ו־contentCue שעולה בכל שינוי בשקופיות או בקריינות (המסך טוען מחדש)
+    int? slideId;
+    int contentCue;
 
     /// <summary>פעולות החידון (שלט, מקלדת, טיימר אוטומטי) אחת בכל פעם</summary>
     public SemaphoreSlim QuizGate { get; } = new(1, 1);
@@ -25,19 +28,31 @@ public sealed class ShowState
 
     public void Set(string newScene, object? newWinner)
     {
-        lock (gate) { scene = newScene; winner = newWinner; greetingId = null; wallItemId = null; paused = false; cue++; changedAt = DateTime.UtcNow; }
+        lock (gate) { scene = newScene; winner = newWinner; greetingId = null; wallItemId = null; slideId = null; paused = false; cue++; changedAt = DateTime.UtcNow; }
+    }
+
+    /// <summary>שקופית משלכם על המסך (קריינות / סרטון מתחילים מההתחלה)</summary>
+    public void SetSlide(int id)
+    {
+        lock (gate) { scene = "slide"; winner = null; greetingId = null; wallItemId = null; slideId = id; paused = false; cue++; changedAt = DateTime.UtcNow; }
+    }
+
+    /// <summary>השקופיות או הקריינות השתנו בניהול</summary>
+    public void ContentChanged()
+    {
+        lock (gate) { contentCue++; changedAt = DateTime.UtcNow; }
     }
 
     /// <summary>קיר התוכן, עם הגשה מסוימת קודם (null = מהחדשה)</summary>
     public void SetWall(int? submissionId)
     {
-        lock (gate) { scene = "wall"; winner = null; greetingId = null; wallItemId = submissionId; paused = false; wallCue = ++cue; changedAt = DateTime.UtcNow; }
+        lock (gate) { scene = "wall"; winner = null; greetingId = null; slideId = null; wallItemId = submissionId; paused = false; wallCue = ++cue; changedAt = DateTime.UtcNow; }
     }
 
     /// <summary>ברכה מסוימת על המסך (null = מהראשונה), מתחילה לנגן</summary>
     public void SetGreeting(int? id)
     {
-        lock (gate) { scene = "greetings"; winner = null; greetingId = id; paused = false; greetingCue = ++cue; changedAt = DateTime.UtcNow; }
+        lock (gate) { scene = "greetings"; winner = null; slideId = null; greetingId = id; paused = false; greetingCue = ++cue; changedAt = DateTime.UtcNow; }
     }
 
     /// <summary>play / pause / restart. false = פעולה לא מוכרת</summary>
@@ -63,14 +78,14 @@ public sealed class ShowState
         lock (gate)
         {
             quiz = run;
-            if (showScene && scene != "quiz") { scene = "quiz"; winner = null; greetingId = null; paused = false; cue++; }
+            if (showScene && scene != "quiz") { scene = "quiz"; winner = null; greetingId = null; slideId = null; paused = false; cue++; }
             changedAt = DateTime.UtcNow;
         }
     }
 
     public object Snapshot()
     {
-        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload(), greetingId, greetingCue, paused, cue, wallItemId, wallCue };
+        lock (gate) return new { scene, winner, changedAt, quiz = quiz?.ToPayload(), greetingId, greetingCue, paused, cue, wallItemId, wallCue, slideId, contentCue };
     }
 
     public int ConnectedScreens => Volatile.Read(ref screens);

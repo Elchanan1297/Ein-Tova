@@ -4,7 +4,14 @@ using SkiaSharp;
 
 namespace EinTova.Business.Media;
 
-/// <summary>תוצאת העלאה: Status ("OK" / "TooBig" / "NotImage" / "NotAudio") וכתובת ב־/media</summary>
+/// <summary>גבולות העלאה שגם ה־Api צריך (גבול הבקשה)</summary>
+public static class MediaLimits
+{
+    /// <summary>סרטון למצגת: עד 400MB</summary>
+    public const long MaxVideoBytes = 400L * 1024 * 1024;
+}
+
+/// <summary>תוצאת העלאה: Status ("OK" / "TooBig" / "NotImage" / "NotAudio" / "NotVideo") וכתובת ב־/media</summary>
 public record MediaUploadResult(string Status, string? Url = null);
 
 /// <summary>
@@ -15,12 +22,15 @@ public interface IMediaService
 {
     Task<MediaUploadResult> UploadImageAsync(Stream file, long length);
     Task<MediaUploadResult> UploadAudioAsync(Stream file, long length, string fileName);
+    /// <summary>סרטון למצגת (למשל קליפ של השיר), כמו שהוא. mp4 / webm / m4v, עד MaxVideoBytes</summary>
+    Task<MediaUploadResult> UploadVideoAsync(Stream file, long length, string fileName);
 }
 
 internal sealed class MediaService(IMediaStorage storage) : IMediaService
 {
     static readonly int[] ImageWidths = { 640, 1280 };
     static readonly string[] AudioTypes = { ".mp3", ".m4a", ".aac", ".ogg", ".wav" };
+    static readonly string[] VideoTypes = { ".mp4", ".webm", ".m4v" };
     const long MaxImageBytes = 20 * 1024 * 1024, MaxAudioBytes = 25 * 1024 * 1024;
 
     public async Task<MediaUploadResult> UploadImageAsync(Stream file, long length)
@@ -52,5 +62,15 @@ internal sealed class MediaService(IMediaStorage storage) : IMediaService
         var name = Guid.NewGuid().ToString("N") + ext;
         await storage.SaveAsync("audio", name, file);
         return new("OK", $"/media/audio/{name}");
+    }
+
+    public async Task<MediaUploadResult> UploadVideoAsync(Stream file, long length, string fileName)
+    {
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
+        if (!VideoTypes.Contains(ext)) return new("NotVideo");
+        if (length is 0 or > MediaLimits.MaxVideoBytes) return new("TooBig");
+        var name = Guid.NewGuid().ToString("N") + ext;
+        await storage.SaveAsync("video", name, file);
+        return new("OK", $"/media/video/{name}");
     }
 }

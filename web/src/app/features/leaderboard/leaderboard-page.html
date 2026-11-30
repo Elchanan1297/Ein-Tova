@@ -44,7 +44,14 @@
   </ol>
 
   @if (resultsPublished()) {
-    <a class="b lg gs press results-link rise" style="--d: 0.35s" routerLink="/results">כל התוצאות והסטטיסטיקות</a>
+    <a class="lg press results-link rise" style="--d: 0.35s" routerLink="/results">
+      <span class="rl-ic" aria-hidden="true"><app-icon name="chart" /></span>
+      <span class="rl-txt">
+        <strong>כל התוצאות והסטטיסטיקות</strong>
+        <small>גרפים, שחקנים ושאלות</small>
+      </span>
+      <app-icon class="rl-go" name="chevron-left" aria-hidden="true" />
+    </a>
   }
 
   @if (board.top().length) {

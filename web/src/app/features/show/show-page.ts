@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { VoicePlayer } from '../../core/audio/voice-player';
 import { ShowApi } from './data/show-api';
 import { GoalScene } from './scenes/goal-scene';
@@ -6,6 +6,8 @@ import { GreetingsScene } from './scenes/greetings-scene';
 import { WallScene } from './scenes/wall-scene';
 import { AuctionScene } from './scenes/auction-scene';
 import { RaffleScene } from './scenes/raffle-scene';
+import { SceneNarration } from './scenes/scene-narration';
+import { SlideScene } from './scenes/slide-scene';
 import { LeaderboardScene } from './scenes/leaderboard-scene';
 import { OpeningScene } from './scenes/opening-scene';
 import { QuizScene } from './scenes/quiz-scene';
@@ -17,12 +19,13 @@ import { ShowStore } from './show-store';
 /**
  * מסך המצגת (מחשב מחובר למקרן/טלוויזיה). מה שמוצג נשלט מהניהול, או מהמקלדת:
  * 0 פתיחת האירוע (קריינות) · 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · 6 יעד משפחתי · 7 קיר ברכות · 8 מכירה פומבית · 9 הגרלה · W הכרזת זוכה · F מסך מלא
+ * שקופיות משלכם (טקסט, תמונה, קריינות, סרטון): מהשלט בלבד
  * רווח עצירה/המשך (קריינות או סרטון) · R מההתחלה
  * בחידון: ← השאלה הבאה · → הקודמת · Enter חשיפת התשובה · A אוטומטי
  */
 @Component({
   selector: 'app-show-page',
-  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene, GoalScene, WallScene, AuctionScene, RaffleScene],
+  imports: [OpeningScene, WelcomeScene, LeaderboardScene, GreetingsScene, WinnerScene, QuizScene, StatsScene, GoalScene, WallScene, AuctionScene, RaffleScene, SlideScene, SceneNarration],
   providers: [ShowStore],
   templateUrl: './show-page.html',
   styleUrl: './show-page.scss',
@@ -47,21 +50,47 @@ export default class ShowPage {
       clearTimeout(this.milestoneTimer);
       this.milestoneTimer = setTimeout(() => this.show.milestone.set(null), 10_000);
     });
-    // בכל הכרזה חדשה: הקול של אבא (אם יש קליפ), עם תמלול
+    // קריינות של השלב: מתחילה מחדש כשהסצנה מתחלפת או ב"מההתחלה" (לא בבחירת ברכה / פריט בקיר)
     effect(() => {
       const s = this.show.state();
-      if (!this.started() || s?.scene !== 'winner' || s.changedAt === this.lastWinner) return;
+      if (!s) return;
+      const sceneChanged = s.scene !== this.prevScene;
+      const restart = !sceneChanged && s.cue !== this.prevCue && s.greetingCue !== s.cue && s.wallCue !== s.cue;
+      this.prevScene = s.scene;
+      this.prevCue = s.cue;
+      if (sceneChanged || restart) untracked(() => this.narrationRun.update((n) => n + 1));
+    });
+    // בכל הכרזה חדשה: הקול של אבא (אם יש קליפ), עם תמלול. אם יש קריינות להכרזה: אחריה
+    effect(() => {
+      const s = this.show.state();
+      if (!this.started() || this.narrating() || s?.scene !== 'winner' || s.changedAt === this.lastWinner) return;
       this.lastWinner = s.changedAt;
       const clip = this.show.randomWinnerClip();
       if (clip) setTimeout(() => void this.voice.playClip(clip.fileUrl, clip.transcript), 1200);
     });
   }
 
-  /** הפתיחה נבנית מחדש בכל "מההתחלה"; השאר רק כשהסצנה מתחלפת */
+  /** הפתיחה והשקופיות נבנות מחדש בכל "מההתחלה"; השאר רק כשהסצנה מתחלפת */
   protected readonly sceneKey = computed(() => {
     const s = this.show.state();
-    return s?.scene === 'opening' ? `opening:${s.cue}` : this.show.scene();
+    if (s?.scene === 'opening') return `opening:${s.cue}`;
+    if (s?.scene === 'slide') return `slide:${s.slideId}:${s.cue}`;
+    return this.show.scene();
   });
+
+  /** קריינות לשלב הנוכחי (לפתיחה ולשקופיות יש קריינות משלהן) */
+  protected readonly narration = computed(() => {
+    const scene = this.show.scene();
+    return scene === 'opening' || scene === 'slide' ? null : (this.show.narrations().get(scene) ?? null);
+  });
+  /** עולה בכל כניסה לשלב / "מההתחלה": הקריינות נבנית מחדש */
+  protected readonly narrationRun = signal(0);
+  /** הריצה שהקריינות שלה כבר נגמרה */
+  protected readonly narrationDoneRun = signal(-1);
+  /** קריינות מתנגנת עכשיו: הברכות מחכות לה, והקול של אבא בהכרזה בא אחריה */
+  protected readonly narrating = computed(() => !!this.narration() && this.narrationDoneRun() !== this.narrationRun());
+  private prevScene = '';
+  private prevCue = -1;
 
   /** משימת בזק פעילה: פס קטן בתחתית המסך עם ספירה לאחור */
   protected readonly now = signal(Date.now());
@@ -77,6 +106,12 @@ export default class ShowPage {
   });
   private readonly clock = setInterval(() => this.now.set(Date.now()), 1000);
   private milestoneTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** יש מה לעצור / להתחיל מחדש: פתיחה, ברכות, שקופית, או שלב עם קריינות */
+  private hasMedia(): boolean {
+    const scene = this.show.scene();
+    return scene === 'opening' || scene === 'greetings' || scene === 'slide' || !!this.narration();
+  }
 
   private inQuiz(): boolean {
     return this.show.scene() === 'quiz';
@@ -96,13 +131,12 @@ export default class ShowPage {
       switch (e.code) {
         case 'Digit0': await this.api.setScene('opening'); break;
         case 'Space': {
-          const scene = this.show.scene();
-          if (scene !== 'opening' && scene !== 'greetings') return;
+          if (!this.hasMedia()) return;
           e.preventDefault();
           await this.api.media(this.show.state()?.paused ? 'play' : 'pause');
           break;
         }
-        case 'KeyR': if (this.show.scene() === 'opening' || this.show.scene() === 'greetings') await this.api.media('restart'); else return; break;
+        case 'KeyR': if (this.hasMedia()) await this.api.media('restart'); else return; break;
         case 'Digit1': await this.api.setScene('welcome'); break;
         case 'Digit2': await this.api.setScene('leaderboard'); break;
         case 'Digit3': await this.api.setScene('greetings'); break;

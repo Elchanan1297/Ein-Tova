@@ -191,6 +191,8 @@ const DESKTOP = '(min-width: 1024px)';
     /* ===== הניווט (משותף לצד ולשכבה) ===== */
     .nav { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
     .nav ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+    /* הרשימה גוללת (overflow), לכן מסגרת המיקוד בפנים כדי שלא תיחתך בקצוות */
+    .nav a:focus-visible, .out:focus-visible { outline-offset: -2px; }
     .nav a, .out {
       position: relative;
       display: flex;

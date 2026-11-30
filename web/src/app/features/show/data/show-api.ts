@@ -2,7 +2,34 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle';
+export type Scene = 'opening' | 'welcome' | 'leaderboard' | 'greetings' | 'winner' | 'quiz' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle' | 'slide';
+
+/** שלבים שאפשר להוסיף להם קריינות (לפתיחה יש הגדרה משלה) */
+export type NarratableScene = 'welcome' | 'leaderboard' | 'greetings' | 'quiz' | 'winner' | 'stats' | 'goal' | 'wall' | 'auction' | 'raffle';
+
+/** סצנה שבוחרים בכפתור (זוכה ושקופית נבחרים בדרך משלהם) */
+export type PlainScene = Exclude<Scene, 'winner' | 'slide'>;
+
+/** קריינות לשלב, וכתובית שמופיעה על המסך בזמן הקריינות */
+export interface ShowNarration {
+  sceneKey: NarratableScene;
+  audioUrl: string;
+  caption: string | null;
+}
+
+/** שקופית משלכם: כותרת, טקסט, תמונה, קריינות, או סרטון (קליפ). עם סרטון: הקריינות קודם ואז הסרטון */
+export interface ShowSlide {
+  slideId: number;
+  sortOrder: number;
+  title: string;
+  body: string | null;
+  imageUrl: string | null;
+  audioUrl: string | null;
+  videoUrl: string | null;
+  isActive: boolean;
+}
+
+export type ShowSlideDraft = Omit<ShowSlide, 'slideId' | 'sortOrder'> & { slideId: number | null };
 
 export type MediaAction = 'play' | 'pause' | 'restart';
 
@@ -54,6 +81,10 @@ export interface ShowState {
   /** קיר התוכן: הגשה שנבחרה ("הצג עכשיו") וה־cue של הבחירה */
   wallItemId?: number | null;
   wallCue?: number;
+  /** שקופית משלכם שמוצגת */
+  slideId?: number | null;
+  /** עולה בכל שינוי בשקופיות או בקריינות בניהול: המסך טוען מחדש */
+  contentCue?: number;
 }
 
 /** שליטה במצגת (מנהל). המסך עצמו מקבל את השינויים ב־SignalR */
@@ -65,7 +96,7 @@ export class ShowApi {
     return firstValueFrom(this.http.get<ShowState>('/api/admin/show'));
   }
 
-  setScene(scene: Exclude<Scene, 'winner'>): Promise<ShowState> {
+  setScene(scene: PlainScene): Promise<ShowState> {
     return firstValueFrom(this.http.post<ShowState>('/api/admin/show/scene', { scene }));
   }
 
@@ -94,6 +125,36 @@ export class ShowApi {
 
   saveOpening(o: ShowOpening): Promise<ShowOpening> {
     return firstValueFrom(this.http.put<ShowOpening>('/api/admin/show/opening', o));
+  }
+
+  narrations(): Promise<ShowNarration[]> {
+    return firstValueFrom(this.http.get<ShowNarration[]>('/api/admin/show/narrations'));
+  }
+
+  /** audioUrl ריק = הסרה. מחזיר את כל הקריינות אחרי השמירה */
+  saveNarration(scene: NarratableScene, audioUrl: string | null, caption: string | null): Promise<ShowNarration[]> {
+    return firstValueFrom(this.http.put<ShowNarration[]>(`/api/admin/show/narrations/${scene}`, { audioUrl: audioUrl ?? '', caption: caption ?? '' }));
+  }
+
+  slides(): Promise<ShowSlide[]> {
+    return firstValueFrom(this.http.get<ShowSlide[]>('/api/admin/show/slides'));
+  }
+
+  saveSlide(slide: ShowSlideDraft): Promise<{ id: number }> {
+    return firstValueFrom(this.http.post<{ id: number }>('/api/admin/show/slides', slide));
+  }
+
+  deleteSlide(id: number): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/admin/show/slides/${id}`));
+  }
+
+  reorderSlides(ids: number[]): Promise<unknown> {
+    return firstValueFrom(this.http.put('/api/admin/show/slides/order', ids));
+  }
+
+  /** שקופית על המסך (קריינות / סרטון מתחילים) */
+  showSlide(slideId: number): Promise<ShowState> {
+    return firstValueFrom(this.http.post<ShowState>('/api/admin/show/slide', { slideId }));
   }
 
   /** מחשב את הזוכה עכשיו ומציג אותו. 400 NoScores אם עוד אף אחד לא סיים */

@@ -38,6 +38,27 @@ public static class ShowMapping
             return res.Status == "OK" ? Results.Ok(await svc.GetOpeningAsync()) : Results.BadRequest(res);
         });
 
+        // קריינות לכל שלב (חוץ מהפתיחה, שיש לה הגדרה משלה)
+        show.MapGet("/narrations", async (IShowService svc) => Results.Ok(await svc.GetNarrationsAsync()));
+        show.MapPut("/narrations/{scene}", async (string scene, ShowNarrationRequest r, IShowService svc) =>
+            await svc.SaveNarrationAsync(scene, r) is { } res
+                ? res.Status == "OK" ? Results.Ok(await svc.GetNarrationsAsync()) : Results.BadRequest(res)
+                : Results.BadRequest(new { status = "BadValue", field = "sceneKey" }));
+
+        // שקופיות משלכם: כותרת, טקסט, תמונה, קריינות, או סרטון (קליפ של השיר)
+        show.MapGet("/slides", async (IShowService svc) => Results.Ok(await svc.GetSlidesAsync(activeOnly: false)));
+        show.MapPost("/slides", async (ShowSlideRequest r, IShowService svc) =>
+        {
+            var res = await svc.SaveSlideAsync(r);
+            return res.Status == "OK" ? Results.Ok(res) : Results.BadRequest(res);
+        });
+        show.MapDelete("/slides/{id:int}", async (int id, IShowService svc) =>
+            await svc.DeleteSlideAsync(id) == "OK" ? Results.Ok(new { status = "OK" }) : Results.NotFound(new { status = "NotFound" }));
+        show.MapPut("/slides/order", async (int[] ids, IShowService svc) =>
+            await svc.ReorderSlidesAsync(ids) == "OK" ? Results.Ok(new { status = "OK" }) : Results.BadRequest(new { status = "BadValue" }));
+        show.MapPost("/slide", async (ShowSlideSelect r, IShowService svc) =>
+            await svc.ShowSlideAsync(r.SlideId) is { } snap ? Results.Ok(snap) : Results.BadRequest(new { status = "NotFound" }));
+
         show.MapPost("/winner", async (IShowService svc) =>
             await svc.AnnounceWinnerAsync() is { } snap ? Results.Ok(snap) : Results.BadRequest(new { status = "NoScores" }));
     }

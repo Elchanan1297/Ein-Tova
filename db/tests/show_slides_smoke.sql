@@ -1,0 +1,11 @@
+SET QUOTED_IDENTIFIER ON;
+BEGIN TRAN;
+EXEC usp_AdminSaveShowSlide N'{"title":"test","videoUrl":"https://youtu.be/abc"}';
+EXEC usp_AdminSaveShowSlide N'{"title":"bad","videoUrl":"javascript:x"}';
+EXEC usp_GetShowSlides;
+EXEC usp_AdminSaveShowNarration 'welcome',N'/media/audio/x.mp3',N'hi';
+EXEC usp_AdminSaveShowNarration 'opening',N'/media/audio/x.mp3',NULL;
+EXEC usp_GetShowNarrations;
+EXEC usp_AdminSaveShowNarration 'welcome',N'',NULL;
+EXEC usp_GetShowNarrations;
+ROLLBACK;

@@ -130,9 +130,33 @@ import { Icon } from '../../shared/ui/icon/icon';
       &::after { content: none; }
       &::backdrop { background: rgba(10, 12, 22, 0.55); }
     }
-    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    h2 { margin: 0; font: 700 22px var(--font-display); color: var(--color-gold); }
-    .x { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; app-icon { width: 20px; height: 20px; } }
+    /* הכותרת והסגירה נשארות למעלה כשהרשימה גוללת */
+    header {
+      position: sticky;
+      top: -14px;
+      z-index: 1;
+      margin: -14px -16px 10px;
+      padding: 14px 56px 10px 16px;
+      padding-inline: 16px 56px;
+      background: rgba(30, 34, 53, 0.97);
+    }
+    h2 { margin: 4px 0 0; font: 700 22px var(--font-display); color: var(--color-gold); }
+    /* סגירה בפינה העליונה (שמאל ב־RTL), כמו בכל חלון */
+    .x {
+      position: absolute;
+      top: 8px;
+      inset-inline-end: 8px;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      color: rgba(248, 243, 234, 0.7);
+      transition: background-color 0.2s, color 0.2s;
+      app-icon { width: 18px; height: 18px; }
+      &:hover { background: rgba(255, 255, 255, 0.08); color: var(--color-cream); }
+      &:focus-visible { outline: 2px solid var(--color-gold); outline-offset: -2px; }
+    }
     ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
     li { border-radius: 14px; background: rgba(255, 255, 255, 0.05); &.new { background: rgba(217, 182, 111, 0.14); } }
     .item { display: grid; gap: 2px; width: 100%; padding: 12px 14px; }

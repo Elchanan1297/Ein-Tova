@@ -50,7 +50,7 @@
     },
     {
       "name": "media",
-      "urls": ["/media/**", "https://i.ytimg.com/**"],
+      "urls": ["/media/images/**", "/media/audio/**", "https://i.ytimg.com/**"],
       "cacheConfig": { "strategy": "performance", "maxAge": "30d", "maxSize": 200 }
     }
   ]

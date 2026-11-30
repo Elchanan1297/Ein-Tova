@@ -3,7 +3,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@micros
 import { AdminSession } from '../../core/auth/admin-session';
 import { AdminGreeting, AdminVoiceClip, ContentApi } from '../admin/data/content-api';
 import { Leaderboard } from '../leaderboard/data/leaderboard-models';
-import { ShowApi, ShowOpening, ShowState } from './data/show-api';
+import { ShowApi, ShowNarration, ShowOpening, ShowSlide, ShowState } from './data/show-api';
 import { MilestonePayload, ShowPoints, ShowPointsApi, ShowStage } from './data/show-points';
 
 /**
@@ -32,6 +32,13 @@ export class ShowStore {
   /** עולה בכל הגרלה חדשה: סצנת ההגרלה מריצה את האנימציה פעם אחת */
   readonly drawCue = signal(0);
   private readonly pointsApi = inject(ShowPointsApi);
+  /** קריינות לכל שלב (לפי שם הסצנה) ושקופיות משלכם. נטענים מחדש בכל שינוי בניהול (contentCue) */
+  readonly narrations = signal<ReadonlyMap<string, ShowNarration>>(new Map());
+  readonly slides = signal<ShowSlide[]>([]);
+  readonly slide = computed(() => {
+    const id = this.state()?.slideId;
+    return id == null ? null : (this.slides().find((x) => x.slideId === id) ?? null);
+  });
 
   private winnerClips: AdminVoiceClip[] = [];
   private destroyed = false;
@@ -53,6 +60,12 @@ export class ShowStore {
       }
       // הפרש שעון השרת מהמחשב, כדי שהטיימר על המסך יתאים בדיוק לשרת
       if (s.quiz) this.clockOffset.set(Date.parse(s.quiz.serverNow) - Date.now() || 0);
+      // שקופיות / קריינות השתנו בניהול, או שקופית שעוד לא אצלנו
+      const prev = this.state();
+      if ((prev && prev.contentCue !== s.contentCue)
+          || (s.slideId != null && !this.slides().some((x) => x.slideId === s.slideId))) {
+        void this.loadShowContent();
+      }
       this.state.set(s);
     });
     this.hub.on('leaderboard', (b: Leaderboard) => this.board.set(b));
@@ -69,6 +82,7 @@ export class ShowStore {
     this.hub.onreconnecting(() => this.connected.set(false));
     this.hub.onreconnected(() => {
       this.connected.set(true);
+      void this.loadShowContent();
       void this.loadPoints();
       void this.loadStage();
     });
@@ -79,6 +93,7 @@ export class ShowStore {
 
     void this.connect();
     void this.loadContent();
+    void this.loadShowContent();
     void this.loadPoints();
     void this.loadStage();
     // גיבוי: אם אירוע הוחמץ, הבזק שנגמר, הקיר והמכירה מתעדכנים בכל זאת
@@ -119,6 +134,16 @@ export class ShowStore {
       this.stage.set(await this.pointsApi.stage());
     } catch {
       // בלי נתונים: הסצנות מציגות טעינה
+    }
+  }
+
+  private async loadShowContent(): Promise<void> {
+    try {
+      const [narrations, slides] = await Promise.all([this.api.narrations(), this.api.slides()]);
+      this.narrations.set(new Map(narrations.map((n) => [n.sceneKey, n])));
+      this.slides.set(slides);
+    } catch {
+      // בלי קריינות ושקופיות שאר המצגת עובדת
     }
   }
 

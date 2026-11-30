@@ -3,6 +3,7 @@ using EinTova.Api.Application;
 using EinTova.Business.Content;
 using EinTova.Business.Media;
 using EinTova.Models.Admin;
+using Microsoft.AspNetCore.Mvc;
 
 namespace EinTova.Api.Mapping;
 
@@ -32,6 +33,17 @@ public static class ContentMapping
             await using var stream = file.OpenReadStream();
             return Upload(await media.UploadAudioAsync(stream, file.Length, file.FileName));
         }).DisableAntiforgery();
+
+        // סרטון למצגת (קליפ): קובץ גדול, לכן גבול בקשה משלו
+        const long videoRequestLimit = MediaLimits.MaxVideoBytes + 1024 * 1024;
+        admin.MapPost("/upload/video", async (IFormFile file, IMediaService media) =>
+        {
+            await using var stream = file.OpenReadStream();
+            return Upload(await media.UploadVideoAsync(stream, file.Length, file.FileName));
+        })
+        .DisableAntiforgery()
+        .WithMetadata(new RequestSizeLimitAttribute(videoRequestLimit))
+        .WithFormOptions(multipartBodyLengthLimit: videoRequestLimit);
     }
 
     /// <summary>רשימה / שמירה (JSON לפרוצדורה) / מחיקה</summary>

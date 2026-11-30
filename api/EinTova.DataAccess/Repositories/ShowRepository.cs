@@ -24,4 +24,23 @@ internal sealed class ShowRepository(SqlConnection db) : RepositoryBase(db)
 
     public Task<SaveResult> SaveOpeningAsync(string json) =>
         Db.QueryFirstAsync<SaveResult>(StoredProcedures.AdminSaveShowOpening, new { Json = json }, commandType: Sp);
+
+    public async Task<List<ShowNarration>> GetNarrationsAsync() =>
+        (await Db.QueryAsync<ShowNarration>(StoredProcedures.GetShowNarrations, commandType: Sp)).ToList();
+
+    public Task<SaveResult> SaveNarrationAsync(string sceneKey, string? audioUrl, string? caption) =>
+        Db.QueryFirstAsync<SaveResult>(StoredProcedures.AdminSaveShowNarration,
+            new { SceneKey = sceneKey, AudioUrl = audioUrl, Caption = caption }, commandType: Sp);
+
+    public async Task<List<ShowSlide>> GetSlidesAsync(bool activeOnly) =>
+        (await Db.QueryAsync<ShowSlide>(StoredProcedures.GetShowSlides, new { ActiveOnly = activeOnly }, commandType: Sp)).ToList();
+
+    public Task<SaveIdResult> SaveSlideAsync(string json) =>
+        Db.QueryFirstAsync<SaveIdResult>(StoredProcedures.AdminSaveShowSlide, new { Json = json }, commandType: Sp);
+
+    public Task<string> DeleteSlideAsync(int id) =>
+        Db.QueryFirstAsync<string>(StoredProcedures.AdminDeleteShowSlide, new { Id = id }, commandType: Sp);
+
+    public Task<string> ReorderSlidesAsync(string json) =>
+        Db.QueryFirstAsync<string>(StoredProcedures.AdminReorderShowSlides, new { Json = json }, commandType: Sp);
 }

@@ -34,6 +34,19 @@ public interface IShowService
     Task<ShowOpening> GetOpeningAsync();
     Task<SaveResult> SaveOpeningAsync(ShowOpeningRequest req);
 
+    /// <summary>קריינות לכל שלב (חוץ מהפתיחה)</summary>
+    Task<List<ShowNarration>> GetNarrationsAsync();
+    /// <summary>null = שלב שאי אפשר להוסיף לו קריינות</summary>
+    Task<SaveResult?> SaveNarrationAsync(string sceneKey, ShowNarrationRequest req);
+
+    /// <summary>שקופיות משלכם. activeOnly: רק מה שמוצג במסך</summary>
+    Task<List<ShowSlide>> GetSlidesAsync(bool activeOnly);
+    Task<SaveIdResult> SaveSlideAsync(ShowSlideRequest req);
+    Task<string> DeleteSlideAsync(int id);
+    Task<string> ReorderSlidesAsync(int[] ids);
+    /// <summary>שקופית על המסך. null = לא קיימת או לא פעילה</summary>
+    Task<object?> ShowSlideAsync(int slideId);
+
     /// <summary>נקרא מהטיימר ברקע: סוף זמן → חשיפה; במצב אוטומטי, אחרי החשיפה → השאלה הבאה</summary>
     Task QuizTickAsync();
 }
@@ -45,7 +58,8 @@ internal sealed class ShowService(ShowState state, ILeaderboardService leaderboa
 
     public async Task<object?> SetSceneAsync(string scene)
     {
-        if (!Scenes.All.Contains(scene) || scene == Scenes.Winner) return null;
+        // זוכה: רק דרך AnnounceWinnerAsync; שקופית: רק דרך ShowSlideAsync (צריך לדעת איזו)
+        if (!Scenes.All.Contains(scene) || scene == Scenes.Winner || scene == Scenes.Slide) return null;
         // הדשבורד במסך הגדול: רק אחרי שהמנהל סיים את המשחק ופרסם
         if (scene == Scenes.Stats && !(bool)(await settings.GetPublicConfigAsync()).ResultsPublished) return null;
         if (scene == Scenes.Quiz)
@@ -95,6 +109,58 @@ internal sealed class ShowService(ShowState state, ILeaderboardService leaderboa
 
     public Task<SaveResult> SaveOpeningAsync(ShowOpeningRequest req) =>
         repo.SaveOpeningAsync(JsonSerializer.Serialize(new { req.AudioUrl, req.Title, req.Lines }));
+
+    public Task<List<ShowNarration>> GetNarrationsAsync() => repo.GetNarrationsAsync();
+
+    public async Task<SaveResult?> SaveNarrationAsync(string sceneKey, ShowNarrationRequest req)
+    {
+        if (!Scenes.Narratable.Contains(sceneKey)) return null;
+        var res = await repo.SaveNarrationAsync(sceneKey, req.AudioUrl, req.Caption);
+        if (res.Status == "OK") await ContentChanged();
+        return res;
+    }
+
+    public Task<List<ShowSlide>> GetSlidesAsync(bool activeOnly) => repo.GetSlidesAsync(activeOnly);
+
+    public async Task<SaveIdResult> SaveSlideAsync(ShowSlideRequest req)
+    {
+        var res = await repo.SaveSlideAsync(JsonSerializer.Serialize(new
+        {
+            slideId = req.SlideId, title = req.Title, body = req.Body, imageUrl = req.ImageUrl,
+            audioUrl = req.AudioUrl, videoUrl = req.VideoUrl, isActive = req.IsActive ?? true,
+        }));
+        if (res.Status == "OK") await ContentChanged();
+        return res;
+    }
+
+    public async Task<string> DeleteSlideAsync(int id)
+    {
+        var status = await repo.DeleteSlideAsync(id);
+        if (status == "OK") await ContentChanged();
+        return status;
+    }
+
+    public async Task<string> ReorderSlidesAsync(int[] ids)
+    {
+        var status = await repo.ReorderSlidesAsync(JsonSerializer.Serialize(ids));
+        if (status == "OK") await ContentChanged();
+        return status;
+    }
+
+    public async Task<object?> ShowSlideAsync(int slideId)
+    {
+        var slides = await repo.GetSlidesAsync(activeOnly: true);
+        if (!slides.Any(s => s.SlideId == slideId)) return null;
+        state.SetSlide(slideId);
+        await notifier.StateAsync(state.Snapshot());
+        return state.Snapshot();
+    }
+
+    async Task ContentChanged()
+    {
+        state.ContentChanged();
+        await notifier.StateAsync(state.Snapshot());
+    }
 
     public async Task<object?> QuizStartAsync()
     {

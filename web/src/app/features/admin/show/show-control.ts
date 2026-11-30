@@ -4,11 +4,13 @@ import { ConfigStore } from '../../../core/config/config-store';
 import { Icon, IconName } from '../../../shared/ui/icon/icon';
 import { AdminGreeting, ContentApi, uploadError } from '../data/content-api';
 import { canPlayVideo } from '../../../shared/util/youtube';
-import { MediaAction, Scene, ShowApi, ShowState } from '../../show/data/show-api';
+import { MediaAction, PlainScene, ShowApi, ShowState } from '../../show/data/show-api';
+import { NarrationsPanel } from './ui/narrations-panel';
+import { SlidesPanel } from './ui/slides-panel';
 
 const PHASES = { question: 'השאלה על המסך', reveal: 'התשובה נחשפה', done: 'החידון הסתיים' } as const;
 
-const SCENES: { scene: Exclude<Scene, 'winner'>; label: string; icon: IconName }[] = [
+const SCENES: { scene: PlainScene; label: string; icon: IconName }[] = [
   { scene: 'opening', label: 'פתיחת האירוע', icon: 'mic' },
   { scene: 'welcome', label: 'פתיחה', icon: 'home' },
   { scene: 'leaderboard', label: 'לוח תוצאות', icon: 'trophy' },
@@ -23,7 +25,7 @@ const SCENES: { scene: Exclude<Scene, 'winner'>; label: string; icon: IconName }
 /** שלט למצגת: מה מוצג עכשיו במסך הגדול, והכרזת זוכה. עובד גם מהטלפון. */
 @Component({
   selector: 'app-show-control',
-  imports: [Icon],
+  imports: [Icon, NarrationsPanel, SlidesPanel],
   templateUrl: './show-control.html',
   styleUrl: './show-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,15 +54,18 @@ export default class ShowControl {
   // ברכות על המסך
   protected readonly greetings = signal<AdminGreeting[]>([]);
   protected readonly canPlay = canPlayVideo;
-  /** עצירה/המשך ומההתחלה: בפתיחה ובברכות */
+  /** שלבים עם קריינות (מהכרטיס "קריינות לשלבים") */
+  protected readonly narrated = signal<ReadonlySet<string>>(new Set());
+  /** עצירה/המשך ומההתחלה: בפתיחה, בברכות, בשקופית, ובכל שלב עם קריינות */
   protected readonly mediaOn = computed(() => {
-    const scene = this.state()?.scene;
-    return scene === 'opening' || scene === 'greetings';
+    const scene = this.state()?.scene ?? '';
+    return scene === 'opening' || scene === 'greetings' || scene === 'slide' || this.narrated().has(scene);
   });
 
   protected readonly currentLabel = computed(() => {
     const scene = this.state()?.scene;
     if (scene === 'quiz') return 'חידון';
+    if (scene === 'slide') return 'שקופית';
     return scene === 'winner' ? 'הכרזת זוכה' : (SCENES.find((s) => s.scene === scene)?.label ?? '');
   });
   protected readonly winnerNames = computed(() => {
@@ -103,7 +108,7 @@ export default class ShowControl {
     await this.run(() => this.api.quizAuto(!this.quiz()?.auto));
   }
 
-  protected async setScene(scene: Exclude<Scene, 'winner'>): Promise<void> {
+  protected async setScene(scene: PlainScene): Promise<void> {
     await this.run(() => this.api.setScene(scene));
   }
 

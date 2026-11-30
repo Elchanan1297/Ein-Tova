@@ -7,7 +7,7 @@
     @switch (show.scene()) {
       @case ('opening') { <app-opening-scene [opening]="show.opening()" [active]="started()" [paused]="show.state()?.paused ?? false" /> }
       @case ('leaderboard') { <app-leaderboard-scene [board]="show.board()" /> }
-      @case ('greetings') { <app-greetings-scene [greetings]="show.greetings()" [active]="started()" [paused]="show.state()?.paused ?? false"
+      @case ('greetings') { <app-greetings-scene [greetings]="show.greetings()" [active]="started()" [paused]="(show.state()?.paused ?? false) || narrating()"
           [selectedId]="show.state()?.greetingId ?? null" [selectCue]="show.state()?.greetingCue ?? 0" [cue]="show.state()?.cue ?? 0" /> }
       @case ('quiz') { <app-quiz-scene [quiz]="show.state()?.quiz ?? null" [clockOffset]="show.clockOffset()" /> }
       @case ('winner') { <app-winner-scene [winner]="show.state()?.winner ?? null" /> }
@@ -15,10 +15,21 @@
       @case ('goal') { <app-goal-scene [data]="show.points()" /> }
       @case ('auction') { <app-auction-scene [data]="show.stage()" /> }
       @case ('raffle') { <app-raffle-scene [data]="show.stage()" [drawCue]="show.drawCue()" /> }
+      @case ('slide') { <app-slide-scene [slide]="show.slide()" [active]="started()" [paused]="show.state()?.paused ?? false" /> }
       @case ('wall') { <app-wall-scene [data]="show.points()" [selectedId]="show.state()?.wallItemId ?? null" [selectCue]="show.state()?.wallCue ?? 0" /> }
       @default { <app-welcome-scene /> }
     }
   </section>
+}
+
+<!-- קריינות של השלב (אם הועלתה בניהול), עם כתובית -->
+@if (narration(); as n) {
+  @for (run of [narrationRun()]; track run) {
+    @if (narrating()) {
+      <app-scene-narration [url]="n.audioUrl" [caption]="n.caption" [active]="started()" [paused]="show.state()?.paused ?? false"
+        (done)="narrationDoneRun.set(run)" />
+    }
+  }
 }
 
 @if (show.milestone(); as m) {

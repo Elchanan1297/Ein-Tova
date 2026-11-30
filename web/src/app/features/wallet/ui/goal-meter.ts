@@ -32,7 +32,7 @@ import { CountUp } from '../../../shared/ui/count-up/count-up';
   styles: `
     .goal { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius-card); &::after { content: none; } }
     h2 { margin: 0; font: 700 22px var(--font-display); color: var(--color-gold); }
-    .nums { margin: 0; b { font: 700 30px var(--font-display); color: var(--color-gold); } span { color: rgba(248, 243, 234, 0.75); } }
+    .nums { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; b { font: 700 30px var(--font-display); color: var(--color-gold); } span { color: rgba(248, 243, 234, 0.75); } }
     .bar { position: relative; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
     .fill {
       position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 7px;

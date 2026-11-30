@@ -83,6 +83,12 @@ internal static class StoredProcedures
     public const string GetShowQuizStats = "usp_GetShowQuizStats";
     public const string GetShowOpening = "usp_GetShowOpening";
     public const string AdminSaveShowOpening = "usp_AdminSaveShowOpening";
+    public const string GetShowNarrations = "usp_GetShowNarrations";
+    public const string AdminSaveShowNarration = "usp_AdminSaveShowNarration";
+    public const string GetShowSlides = "usp_GetShowSlides";
+    public const string AdminSaveShowSlide = "usp_AdminSaveShowSlide";
+    public const string AdminDeleteShowSlide = "usp_AdminDeleteShowSlide";
+    public const string AdminReorderShowSlides = "usp_AdminReorderShowSlides";
 
     // נקודות ומשימות (022, 023)
     public const string GetPointsConfig = "usp_GetPointsConfig";
