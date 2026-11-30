@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { mediaSrc } from '../../../shared/util/media-src';
 
 /** מצב טעינה של קובץ: loading, ready (בזיכרון), failed (ננסה לנגן ישירות מהשרת) */
 export type MediaStatus = 'loading' | 'ready' | 'failed';
@@ -19,7 +20,7 @@ export class MusicMedia {
 
   /** הכתובת לניגון: מהזיכרון אם נטען, אחרת מהשרת */
   src(url: string): string {
-    return this.urls.get(url) ?? url;
+    return this.urls.get(url) ?? mediaSrc(url);
   }
 
   /** טוען את מה שעוד לא נטען (עד 3 במקביל, כדי לא לחנוק רשת חלשה) */
@@ -32,7 +33,7 @@ export class MusicMedia {
     const worker = async () => {
       for (let u = queue.shift(); u; u = queue.shift()) {
         try {
-          const res = await fetch(u, { cache: 'force-cache' });
+          const res = await fetch(mediaSrc(u), { cache: 'force-cache' });
           if (!res.ok) throw new Error(String(res.status));
           this.urls.set(u, URL.createObjectURL(await res.blob()));
           this.set([u], 'ready');

@@ -1,0 +1,77 @@
+@let sc = scene();
+<section class="live lg" aria-label="שליטה במה שבמסך">
+  <div class="top">
+    <span class="dot" aria-hidden="true"></span>
+    <strong class="now">במסך: {{ label() || 'פתיחה' }}</strong>
+    @if (sc === 'music') {
+      <span class="status">{{ phaseLabel() }}@if (music()?.questionId) { · שאלה {{ music()!.position }} מתוך {{ music()!.questionCount }} · ענו {{ music()!.answered }} }</span>
+      @if (clock(); as c) { <span class="clock">{{ c }}</span> }
+    } @else if (sc === 'quiz' && quiz()) {
+      <span class="status">{{ quizLabel() }}</span>
+    }
+    <span class="keys-hint">במחשב של המצגת: <kbd>H</kbd> כל הקיצורים</span>
+  </div>
+
+  @if (sc === 'music') {
+    @if (current(); as q) {
+      <p class="host">
+        <span class="q">{{ q.body }}</span>
+        @if (correctBody(); as c) { <span class="ans">✓ {{ c }} <small>(רק אצלך)</small></span> }
+      </p>
+    }
+    <div class="btns">
+      <button type="button" class="b press gs main" [disabled]="busy()" (click)="musicNext()">
+        <app-icon [name]="phase() === 'Asking' ? 'check-circle' : 'play'" /> {{ nextLabel() }} <kbd>Enter</kbd>
+      </button>
+      @if (phase() === 'Asking' || phase() === 'Revealed') {
+        <button type="button" class="b press" [disabled]="busy()" (click)="music$(paused() ? 'resume' : 'pause')">
+          <app-icon [name]="paused() ? 'play' : 'pause'" /> {{ paused() ? 'המשך' : 'עצירה' }} <kbd>רווח</kbd>
+        </button>
+        <button type="button" class="b press" [disabled]="busy()" (click)="music$('replay')"><app-icon name="restart" /> השיר מההתחלה <kbd>R</kbd></button>
+      }
+      @if (phase() !== 'Intro') {
+        <button type="button" class="b press" [disabled]="busy()" (click)="music$('intro')"><app-icon name="sparkles" /> מסך המעבר <kbd>I</kbd></button>
+      }
+    </div>
+    @if (questions().length) {
+      <div class="qs" role="group" aria-label="שאלות הגמר: לחיצה מפעילה שאלה">
+        <span class="qs-label">שאלות:</span>
+        @for (q of questions(); track q.questionId) {
+          <button type="button" class="b press qn" [class.on]="music()?.questionId === q.questionId && phase() !== 'Idle'" [class.done]="q.revealed"
+                  [disabled]="busy() || q.revealed" [title]="q.body" [attr.aria-label]="'שאלה ' + q.position + ': ' + q.body + (q.revealed ? ' (נחשפה)' : '')"
+                  (click)="ask(q)">
+            {{ q.position }}@if (q.revealed) { <span aria-hidden="true">✓</span> }@if (q.isFinale) { <span aria-hidden="true">★</span> }
+          </button>
+        }
+        <span class="spacer"></span>
+        @if (phase() === 'Asking' || phase() === 'Revealed') {
+          <button type="button" class="b press small danger" [disabled]="busy()" (click)="skip()">{{ confirmSkip() ? 'בטוח? התשובות יימחקו' : 'דילוג (תקלה)' }}</button>
+        }
+        <button type="button" class="b press small" [disabled]="busy()" (click)="music$('end')">סיום הגמר <kbd>E</kbd></button>
+      </div>
+    }
+  } @else if (sc === 'quiz') {
+    @if (quizAnswer(); as a) { <p class="host"><span class="ans">✓ {{ a }}</span></p> }
+    <div class="btns">
+      <button type="button" class="b press gs main" [disabled]="busy() || quiz()?.phase !== 'question'" (click)="quizDo('reveal')">
+        <app-icon name="check-circle" /> חשיפת התשובה <kbd>Enter</kbd>
+      </button>
+      <button type="button" class="b press gs" [disabled]="busy() || quiz()?.phase === 'done'" (click)="quizDo('next')">הבאה <kbd>←</kbd></button>
+      <button type="button" class="b press" [disabled]="busy() || (quiz()?.index === 1 && quiz()?.phase !== 'done')" (click)="quizDo('prev')">הקודמת <kbd>→</kbd></button>
+      <button type="button" class="b press" [class.gs]="quiz()?.auto" [attr.aria-pressed]="quiz()?.auto ?? false" [disabled]="busy()" (click)="quizAuto()">
+        אוטומטי {{ quiz()?.auto ? 'פועל' : 'כבוי' }} <kbd>A</kbd>
+      </button>
+    </div>
+  } @else if (mediaOn()) {
+    <div class="btns">
+      @if (paused()) {
+        <button type="button" class="b press gs main" [disabled]="busy()" (click)="media('play')"><app-icon name="play" /> המשך <kbd>רווח</kbd></button>
+      } @else {
+        <button type="button" class="b press main" [disabled]="busy()" (click)="media('pause')"><app-icon name="pause" /> עצירה <kbd>רווח</kbd></button>
+      }
+      <button type="button" class="b press" [disabled]="busy()" (click)="media('restart')"><app-icon name="restart" /> מההתחלה <kbd>R</kbd></button>
+    </div>
+  }
+
+  @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+</section>

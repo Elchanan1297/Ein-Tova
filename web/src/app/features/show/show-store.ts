@@ -67,7 +67,9 @@ export class ShowStore {
       if (s.music && s.scene === 'music') {
         this.clockOffset.set(utcMs(s.music.serverNow) - Date.now() || 0);
         const id = s.music.questionId;
-        if (this.state()?.scene !== 'music' || (id != null && !this.musicQuestions().some((q) => q.questionId === id))) void this.loadMusic();
+        // בכל כניסה לגמר ובכל שאלה חדשה: טוענים מחדש (אולי השיר או הקטע השתנו בניהול)
+        const prevMusic = this.state()?.scene === 'music' ? this.state()?.music : null;
+        if (!prevMusic || (id != null && (id !== prevMusic.questionId || !this.musicQuestions().some((q) => q.questionId === id)))) void this.loadMusic();
       }
       // שקופיות / קריינות השתנו בניהול, או שקופית שעוד לא אצלנו
       const prev = this.state();

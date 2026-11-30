@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { ShowOpening } from '../data/show-api';
+import { mediaSrc } from '../../../shared/util/media-src';
 
 /** כמה זמן העין לבד במרכז לפני שאבא והשורות נכנסים */
 const INTRO_SEC = 5;
@@ -132,7 +133,7 @@ export class OpeningScene {
     effect(() => {
       const url = this.opening()?.audioUrl ?? null;
       if (url && !this.audio) {
-        const a = new Audio(url);
+        const a = new Audio(mediaSrc(url));
         a.preload = 'auto';
         a.addEventListener('loadedmetadata', () => this.duration.set(Number.isFinite(a.duration) ? a.duration : null));
         this.audio = a;

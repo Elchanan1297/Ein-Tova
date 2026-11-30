@@ -1,4 +1,4 @@
-@if (src(); as url) {
+@if (playSrc(); as url) {
   <div class="clip" role="group" [attr.aria-label]="label()">
     <audio #audio [src]="url" preload="metadata"
            (loadedmetadata)="onMeta(audio)" (timeupdate)="onTime(audio)"

@@ -59,3 +59,91 @@
   font-size: 3vh; font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) { .milestone { animation: none; } }
+
+/* אישור קצר אחרי מקש */
+.toast {
+  position: fixed;
+  z-index: 40;
+  top: 3vh;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: 80vw;
+  margin: 0 auto;
+  padding: 1.2vh 2.4vw;
+  border: 1px solid rgba(217, 182, 111, 0.45);
+  border-radius: 99px;
+  background: rgba(20, 23, 38, 0.92);
+  font-size: 2.4vh;
+  font-weight: 700;
+  color: var(--color-gold);
+  animation: drop 0.35s cubic-bezier(.34,1.5,.5,1) both;
+  &.error { color: #f4a493; border-color: rgba(244, 164, 147, 0.5); }
+}
+@keyframes drop { from { opacity: 0; transform: translateY(-1.5vh); } }
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2em;
+  padding: 0.1em 0.5em;
+  border: 1px solid rgba(217, 182, 111, 0.55);
+  border-bottom-width: 3px;
+  border-radius: 0.4em;
+  background: rgba(255, 255, 255, 0.06);
+  font: 700 0.9em/1.4 var(--font-body);
+  color: var(--color-gold);
+  direction: ltr;
+}
+
+/* פס המקשים של המסך הנוכחי */
+.keybar {
+  position: fixed;
+  z-index: 25;
+  bottom: 2vh;
+  inset-inline: 2vw;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1vh 2vw;
+  padding: 1.2vh 2vw;
+  border-radius: 2vh;
+  background: rgba(10, 12, 24, 0.82);
+  font-size: 1.9vh;
+  color: rgba(248, 243, 234, 0.85);
+  animation: fade 0.3s ease both;
+  b { color: var(--color-gold); }
+  span { display: inline-flex; align-items: center; gap: 0.5em; }
+}
+
+/* חלון כל הקיצורים (H) */
+.help {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 12, 24, 0.7);
+  backdrop-filter: blur(4px);
+  cursor: default;
+}
+.help-box {
+  display: grid;
+  gap: 2.4vh;
+  width: min(92vw, 1100px);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 3.5vh 3vw;
+  border: 1px solid rgba(217, 182, 111, 0.35);
+  border-radius: 3vh;
+  background: #22263b;
+  font-size: 2.2vh;
+  h2 { margin: 0; font-size: 4vh; color: var(--color-gold); }
+  h3 { margin: 0 0 1vh; font: 700 2.2vh var(--font-body); color: rgba(248, 243, 234, 0.7); }
+  ul { display: flex; flex-wrap: wrap; gap: 1.2vh 2.4vw; margin: 0; padding: 0; list-style: none; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); }
+  li { display: flex; align-items: center; gap: 0.7em; }
+  .now { padding: 1.6vh 1.6vw; border-radius: 2vh; background: rgba(217, 182, 111, 0.1); }
+  .help-foot { margin: 0; font-size: 1.8vh; color: rgba(248, 243, 234, 0.6); }
+}
+.start kbd { font-size: 0.95em; }

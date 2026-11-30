@@ -1,0 +1,119 @@
+:host { display: block; min-width: 0; }
+// דביק רק כשיש מקום (בטלפון הפס היה מסתיר חצי מסך): ראשון בדף, ובגלילה נשאר למעלה
+@media (min-width: 700px) and (min-height: 600px) {
+  :host { position: sticky; top: calc(var(--admin-top-h, 0px) + 8px); z-index: 6; }
+}
+
+.live {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid rgba(217, 182, 111, 0.35);
+  border-radius: 20px;
+  background: rgba(34, 38, 59, 0.97); // אטום: יושב מעל התוכן בגלילה
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  &::after { content: none; }
+}
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--status-ok, #7fd6a0);
+  box-shadow: 0 0 0 4px rgba(127, 214, 160, 0.18);
+}
+.now { font-size: 17px; color: var(--color-gold); }
+.status { color: rgba(248, 243, 234, 0.75); font-size: 14px; }
+.clock { padding: 2px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.keys-hint { margin-inline-start: auto; color: rgba(248, 243, 234, 0.55); font-size: 13px; }
+
+.host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  font-size: 15px;
+  .q { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .ans { color: var(--color-gold); font-weight: 700; small { font-weight: 400; color: rgba(248, 243, 234, 0.5); } }
+}
+
+.btns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    font-weight: 700;
+    font-size: 16px;
+    text-align: center;
+    &::after { content: none; }
+    &:disabled { opacity: 0.45; }
+    app-icon { width: 20px; height: 20px; flex: none; }
+  }
+  .main { font-size: 18px; min-height: 58px; }
+}
+@media (min-width: 700px) {
+  .btns .main { grid-column: span 2; }
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  padding: 0 6px;
+  border: 1px solid rgba(217, 182, 111, 0.5);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  font: 700 12px/18px var(--font-body);
+  color: var(--color-gold);
+  opacity: 0.85;
+  direction: ltr;
+}
+// בטלפון אין מקלדת: בלי תגיות מקשים
+@media (hover: none) and (pointer: coarse) {
+  kbd, .keys-hint { display: none; }
+}
+
+.qs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qs-label { color: rgba(248, 243, 234, 0.65); font-size: 14px; }
+.qn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 16px;
+  &::after { content: none; }
+  &.on { border-color: var(--color-gold); background: rgba(217, 182, 111, 0.22); color: var(--color-gold); }
+  &.done { opacity: 0.5; }
+  span { font-size: 12px; color: var(--color-gold); }
+}
+.spacer { flex: 1; }
+.small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 14px;
+  &::after { content: none; }
+  &.danger { color: #f4a493; border-color: rgba(244, 164, 147, 0.4); }
+  &:disabled { opacity: 0.5; }
+}
+.error { margin: 0; color: #f4a493; font-weight: 600; }

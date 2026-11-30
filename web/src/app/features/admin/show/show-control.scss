@@ -25,7 +25,8 @@
 .now { color: var(--color-cream); font-family: var(--font-body); }
 
 .scenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (min-width: 640px) { .scenes { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .scenes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .scenes { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
 .scene {
   display: grid;
@@ -93,30 +94,10 @@
   .q { margin-top: 4px; font-weight: 600; color: var(--color-cream); }
   .answer b { color: var(--color-gold); }
 }
-.quiz-nav {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr 1fr;
-  gap: 8px;
-  button { padding: 14px 6px; border-radius: 16px; font-weight: 700; font-size: 16px; &::after { content: none; } &:disabled { opacity: 0.5; } }
-}
 .restart { justify-self: start; color: rgba(248, 243, 234, 0.7); text-decoration: underline; font-size: 14px; }
 
 .scene small { display: block; font-size: 11px; font-weight: 600; opacity: 0.8; }
 .note-stats { margin: 10px 0 0; font-size: 13px; color: rgba(248, 243, 234, 0.65); }
-
-// עצירה / מההתחלה (פתיחה וברכות)
-.media-nav {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  button {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 14px 6px; border-radius: 16px; font-weight: 700; font-size: 16px;
-    &::after { content: none; }
-    app-icon { width: 20px; height: 20px; }
-    &:disabled { opacity: 0.5; }
-  }
-}
 
 // פתיחת האירוע
 .audio { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; audio { flex: 1 1 240px; max-width: 100%; } }
@@ -203,3 +184,21 @@
   .card { align-content: start; padding: 20px 24px; }
   .winner { grid-template-rows: auto 1fr auto; .big { align-self: end; } }
 }
+
+.scene { position: relative; }
+.scene kbd { position: absolute; top: 8px; inset-inline-start: 8px; }
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  padding: 0 6px;
+  border: 1px solid rgba(217, 182, 111, 0.5);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  font: 700 12px/18px var(--font-body);
+  color: var(--color-gold);
+  opacity: 0.8;
+  direction: ltr;
+}
+@media (hover: none) and (pointer: coarse) { .scene kbd { display: none; } }
+.live-note { color: var(--color-gold) !important; font-weight: 600; }

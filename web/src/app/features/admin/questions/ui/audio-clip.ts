@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, model, signal, viewChild } from '@angular/core';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { mediaSrc } from '../../../../shared/util/media-src';
 
 /** 83.4 → "1:23.4" */
 export function formatSec(sec: number | null | undefined): string {
@@ -41,6 +42,7 @@ export class AudioClip {
   protected readonly segmentOnly = signal(false);
   protected readonly failed = signal(false);
   protected readonly fmt = formatSec;
+  protected readonly playSrc = computed(() => mediaSrc(this.src()));
 
   protected readonly end = computed(() => this.start() + this.len());
   /** הקטע חורג מאורך השיר */

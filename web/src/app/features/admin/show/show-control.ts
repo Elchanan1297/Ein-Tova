@@ -5,28 +5,33 @@ import { Icon, IconName } from '../../../shared/ui/icon/icon';
 import { AdminGreeting, ContentApi, uploadError } from '../data/content-api';
 import { canPlayVideo } from '../../../shared/util/youtube';
 import { MediaAction, PlainScene, ShowApi, ShowState } from '../../show/data/show-api';
+import { LiveControls } from './ui/live-controls';
 import { MusicPanel } from './ui/music-panel';
 import { NarrationsPanel } from './ui/narrations-panel';
 import { SlidesPanel } from './ui/slides-panel';
+import { MediaSrcPipe } from '../../../shared/util/media-src';
 
 const PHASES = { question: 'השאלה על המסך', reveal: 'התשובה נחשפה', done: 'החידון הסתיים' } as const;
 
-const SCENES: { scene: PlainScene; label: string; icon: IconName }[] = [
-  { scene: 'opening', label: 'פתיחת האירוע', icon: 'mic' },
-  { scene: 'welcome', label: 'פתיחה', icon: 'home' },
-  { scene: 'leaderboard', label: 'לוח תוצאות', icon: 'trophy' },
-  { scene: 'greetings', label: 'ברכות', icon: 'play' },
-  { scene: 'stats', label: 'סטטיסטיקות', icon: 'sparkles' },
-  { scene: 'goal', label: 'יעד משפחתי', icon: 'coin' },
-  { scene: 'wall', label: 'קיר ברכות', icon: 'heart' },
-  { scene: 'auction', label: 'מכירה פומבית', icon: 'trophy' },
-  { scene: 'raffle', label: 'הגרלה', icon: 'gift' },
+/** המסכים בשלט, עם המקש המקביל במחשב של המצגת */
+const SCENES: { scene: PlainScene; label: string; icon: IconName; key: string }[] = [
+  { scene: 'opening', label: 'פתיחת האירוע', icon: 'mic', key: '0' },
+  { scene: 'welcome', label: 'פתיחה', icon: 'home', key: '1' },
+  { scene: 'leaderboard', label: 'לוח תוצאות', icon: 'trophy', key: '2' },
+  { scene: 'greetings', label: 'ברכות', icon: 'play', key: '3' },
+  { scene: 'quiz', label: 'חידון', icon: 'question', key: '4' },
+  { scene: 'stats', label: 'סטטיסטיקות', icon: 'sparkles', key: '5' },
+  { scene: 'goal', label: 'יעד משפחתי', icon: 'coin', key: '6' },
+  { scene: 'wall', label: 'קיר ברכות', icon: 'heart', key: '7' },
+  { scene: 'auction', label: 'מכירה פומבית', icon: 'trophy', key: '8' },
+  { scene: 'raffle', label: 'הגרלה', icon: 'gift', key: '9' },
+  { scene: 'music', label: 'גמר מוזיקלי', icon: 'music', key: 'M' },
 ];
 
 /** שלט למצגת: מה מוצג עכשיו במסך הגדול, והכרזת זוכה. עובד גם מהטלפון. */
 @Component({
   selector: 'app-show-control',
-  imports: [Icon, NarrationsPanel, SlidesPanel, MusicPanel],
+  imports: [Icon, NarrationsPanel, SlidesPanel, MusicPanel, MediaSrcPipe, LiveControls],
   templateUrl: './show-control.html',
   styleUrl: './show-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,7 +118,11 @@ export default class ShowControl {
   }
 
   protected async setScene(scene: PlainScene): Promise<void> {
-    await this.run(() => this.api.setScene(scene));
+    if (scene === 'music') {
+      await this.run(() => this.api.music('show'), 'הפעולה נכשלה.', 'הפעולה נכשלה.', 'הגמר כבוי. מדליקים בניהול, "שאלות", טאב "גמר מוזיקלי".');
+      return;
+    }
+    await this.run(() => this.api.setScene(scene), 'הפעולה נכשלה.', 'אין שאלות פעילות. מוסיפים בניהול, "שאלות".');
   }
 
   protected async media(action: MediaAction): Promise<void> {
@@ -197,16 +206,19 @@ export default class ShowControl {
     }
   }
 
-  private async run(action: () => Promise<ShowState>, noScores = 'הפעולה נכשלה.', noQuestions = 'הפעולה נכשלה.'): Promise<void> {
+  private async run(action: () => Promise<ShowState>, noScores = 'הפעולה נכשלה.', noQuestions = 'הפעולה נכשלה.', disabled = 'הפעולה נכשלה.'): Promise<void> {
     this.busy.set(true);
     try {
       this.state.set(await action());
       this.message.set(null);
     } catch (e) {
-      const status = e instanceof HttpErrorResponse ? e.error?.status : null;
+      const body = e instanceof HttpErrorResponse ? e.error : null;
+      const status = body?.status ?? null;
+      if (body?.snapshot) this.state.set(body.snapshot as ShowState);
       const text =
         status === 'NoScores' ? noScores
         : status === 'NoQuestions' ? noQuestions
+        : status === 'Disabled' ? disabled
         : status === 'NotPublished' ? 'הסטטיסטיקות יוצגו אחרי סיום המשחק (ניהול → דשבורד).'
         : 'הפעולה נכשלה.';
       this.message.set({ ok: false, text });

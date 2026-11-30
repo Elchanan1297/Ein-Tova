@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
+import { mediaSrc } from '../../../shared/util/media-src';
 
 /**
  * קריינות של שלב במצגת (או של שקופית): מתנגנת פעם אחת כשנכנסים, נעצרת מהשלט,
@@ -52,7 +53,7 @@ export class SceneNarration {
     this.audio = a;
 
     effect(() => {
-      a.src = this.url();
+      a.src = mediaSrc(this.url());
     });
     effect(() => {
       if (this.finished) return;

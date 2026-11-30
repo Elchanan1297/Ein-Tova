@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { VoicePlayer } from '../../core/audio/voice-player';
 import { MusicMedia } from './data/music-media';
-import { MusicCommand, ShowApi } from './data/show-api';
+import { MusicCommand, ShowApi, ShowState } from './data/show-api';
+import { GENERAL_KEYS, SCENE_KEYS, musicNextLabel, sceneKeys } from './show-keys';
 import { MusicScene } from './scenes/music-scene';
 import { GoalScene } from './scenes/goal-scene';
 import { GreetingsScene } from './scenes/greetings-scene';
@@ -19,12 +20,9 @@ import { WinnerScene } from './scenes/winner-scene';
 import { ShowStore } from './show-store';
 
 /**
- * מסך המצגת (מחשב מחובר למקרן/טלוויזיה). מה שמוצג נשלט מהניהול, או מהמקלדת:
- * 0 פתיחת האירוע (קריינות) · 1 פתיחה · 2 לוח תוצאות · 3 ברכות · 4 חידון · 5 סטטיסטיקות (אחרי סיום המשחק) · 6 יעד משפחתי · 7 קיר ברכות · 8 מכירה פומבית · 9 הגרלה · W הכרזת זוכה · F מסך מלא
- * שקופיות משלכם (טקסט, תמונה, קריינות, סרטון): מהשלט בלבד
- * רווח עצירה/המשך (קריינות או סרטון) · R מההתחלה
- * בחידון: ← השאלה הבאה · → הקודמת · Enter חשיפת התשובה · A אוטומטי
- * M הגמר המוזיקלי. בגמר: I מסך מעבר · ← השאלה הבאה · Enter חשיפה · רווח עצירה/המשך · R הקטע מההתחלה
+ * מסך המצגת (מחשב מחובר למקרן/טלוויזיה). מה שמוצג נשלט מהניהול (מצגת), או מהמקלדת כאן.
+ * כל הקיצורים ב־show-keys.ts: H פותח חלון עם כולם, ופס קטן למטה מראה את המקשים של המסך הנוכחי
+ * (מופיע אחרי לחיצה או תזוזת עכבר ונעלם לבד). אחרי כל מקש מופיע אישור קצר של מה שקרה.
  */
 @Component({
   selector: 'app-show-page',
@@ -32,7 +30,7 @@ import { ShowStore } from './show-store';
   providers: [ShowStore, MusicMedia],
   templateUrl: './show-page.html',
   styleUrl: './show-page.scss',
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: { '(document:keydown)': 'onKey($event)', '(document:mousemove)': 'poke()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ShowPage {
@@ -42,7 +40,19 @@ export default class ShowPage {
   private readonly document = inject(DOCUMENT);
 
   protected readonly started = signal(false);
-  protected readonly error = signal<string | null>(null);
+  /** הודעה קצרה בפינה: מה קרה אחרי מקש, או למה לא */
+  protected readonly toast = signal<{ ok: boolean; text: string } | null>(null);
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+  /** חלון כל הקיצורים (H) */
+  protected readonly help = signal(false);
+  /** פס המקשים של המסך הנוכחי: מופיע אחרי לחיצה / עכבר ונעלם אחרי 5 שניות */
+  protected readonly hintOn = signal(false);
+  private hintTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly sceneKeysList = SCENE_KEYS;
+  protected readonly generalKeys = GENERAL_KEYS;
+  protected readonly keys = computed(() =>
+    sceneKeys(this.show.scene(), { musicPhase: this.show.state()?.music?.phase, hasNarration: !!this.narration() }),
+  );
   private lastWinner: string | null = null;
 
   constructor() {
@@ -133,10 +143,6 @@ export default class ShowPage {
     return this.api.music(c);
   }
 
-  private inQuiz(): boolean {
-    return this.show.scene() === 'quiz';
-  }
-
   /** לחיצה אחת בתחילת הערב: מסך מלא ושחרור האודיו */
   protected start(): void {
     this.voice.unlock();
@@ -145,54 +151,149 @@ export default class ShowPage {
     void this.document.documentElement.requestFullscreen?.().catch(() => undefined);
   }
 
+  /** תזוזת עכבר / מקש: מראה את פס המקשים לכמה שניות */
+  protected poke(): void {
+    if (!this.started()) return;
+    this.hintOn.set(true);
+    clearTimeout(this.hintTimer);
+    this.hintTimer = setTimeout(() => this.hintOn.set(false), 5000);
+  }
+
+  private say(text: string, ok = true): void {
+    this.toast.set({ ok, text });
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(null), ok ? 1800 : 3500);
+  }
+
   protected async onKey(e: KeyboardEvent): Promise<void> {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    try {
-      // בגמר: רווח ו־R שולטים בשיר (ועוצרים גם את השעון כשהתשובות עוד לא נפתחו)
-      if (this.inMusic()) {
-        switch (e.code) {
-          case 'Space': e.preventDefault(); await this.music(this.show.state()?.paused ? 'resume' : 'pause'); this.error.set(null); return;
-          case 'KeyR': await this.music('replay'); this.error.set(null); return;
-          case 'KeyI': await this.music('intro'); this.error.set(null); return;
-          case 'ArrowLeft': await this.music('next'); this.error.set(null); return;
-          case 'Enter': await this.music('reveal'); this.error.set(null); return;
-        }
-      }
-      switch (e.code) {
-        case 'KeyM': await this.api.music('show'); break;
-        case 'Digit0': await this.api.setScene('opening'); break;
-        case 'Space': {
-          if (!this.hasMedia()) return;
-          e.preventDefault();
-          await this.api.media(this.show.state()?.paused ? 'play' : 'pause');
-          break;
-        }
-        case 'KeyR': if (this.hasMedia()) await this.api.media('restart'); else return; break;
-        case 'Digit1': await this.api.setScene('welcome'); break;
-        case 'Digit2': await this.api.setScene('leaderboard'); break;
-        case 'Digit3': await this.api.setScene('greetings'); break;
-        case 'Digit4': await this.api.setScene('quiz'); break;
-        case 'Digit5': await this.api.setScene('stats'); break;
-        case 'Digit6': await this.api.setScene('goal'); break;
-        case 'Digit7': await this.api.setScene('wall'); break;
-        case 'Digit8': await this.api.setScene('auction'); break;
-        case 'Digit9': await this.api.setScene('raffle'); break;
-        // RTL: שמאלה = קדימה
-        case 'ArrowLeft': if (this.inQuiz()) await this.api.quiz('next'); else return; break;
-        case 'ArrowRight': if (this.inQuiz()) await this.api.quiz('prev'); else return; break;
-        case 'Enter': if (this.inQuiz()) await this.api.quiz('reveal'); else return; break;
-        case 'KeyA': if (this.inQuiz()) await this.api.quizAuto(!this.show.state()?.quiz?.auto); else return; break;
-        case 'KeyW': await this.api.announceWinner(); break;
-        case 'KeyF':
-          if (this.document.fullscreenElement) await this.document.exitFullscreen();
-          else await this.document.documentElement.requestFullscreen();
-          break;
-        default: return;
-      }
-      this.error.set(null);
-    } catch {
-      this.error.set(e.code === 'ArrowLeft' && this.inMusic() ? 'אין עוד שאלות בגמר.' : e.code === 'KeyM' || e.code === 'KeyI' ? 'הגמר המוזיקלי כבוי (ניהול, שאלות).' : e.code === 'KeyW' ? 'עוד אין משפחה שסיימה את המשחק.' : e.code === 'Digit4' ? 'אין שאלות פעילות.' : e.code === 'Digit5' ? 'הסטטיסטיקות יוצגו אחרי סיום המשחק בניהול.' : 'הפעולה נכשלה.');
-      setTimeout(() => this.error.set(null), 3000);
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, [contenteditable]')) return;
+    if (e.code === 'KeyH' || e.key === '?') {
+      this.help.update((v) => !v);
+      return;
     }
+    if (e.code === 'Escape') {
+      this.help.set(false);
+      return;
+    }
+    this.poke();
+    let done: string | null;
+    try {
+      done = await this.handle(e);
+    } catch (err) {
+      this.say(this.failText(e, err), false);
+      return;
+    }
+    if (done) this.say(done);
+  }
+
+  /** מבצע את המקש. מחזיר מה קרה (לאישור על המסך), או null כשהמקש לא שייך לכאן */
+  private async handle(e: KeyboardEvent): Promise<string | null> {
+    const s = this.show.state();
+    const scene = this.show.scene();
+    if (scene === 'music') {
+      const phase = s?.music?.phase ?? 'Idle';
+      switch (e.code) {
+        case 'Enter':
+        case 'NumpadEnter':
+        case 'ArrowLeft': {
+          // Enter = הצעד הבא. ← לא מדלג על שאלה פתוחה (קודם חושפים)
+          if (phase === 'Asking' && e.code === 'ArrowLeft') return this.fail('קודם חושפים את התשובה (Enter)');
+          const label = musicNextLabel(phase);
+          await this.music(phase === 'Asking' ? 'reveal' : 'next');
+          return label;
+        }
+        case 'Space':
+          e.preventDefault();
+          await this.music(s?.paused ? 'resume' : 'pause');
+          return s?.paused ? 'ממשיכים' : 'עצירה';
+        case 'KeyR': await this.music('replay'); return 'השיר מההתחלה';
+        case 'KeyI': await this.music('intro'); return 'מסך המעבר';
+        case 'KeyE': await this.music('end'); return 'הגמר הסתיים';
+      }
+    }
+    switch (e.code) {
+      case 'KeyM': await this.api.music('show'); return 'גמר מוזיקלי';
+      case 'KeyS': return this.stepSlide(e.shiftKey ? -1 : 1);
+      case 'KeyW': await this.api.announceWinner(); return 'הכרזת זוכה';
+      case 'KeyF':
+        if (this.document.fullscreenElement) await this.document.exitFullscreen();
+        else await this.document.documentElement.requestFullscreen();
+        return null;
+      case 'Space':
+        if (!this.hasMedia()) return null;
+        e.preventDefault();
+        await this.api.media(s?.paused ? 'play' : 'pause');
+        return s?.paused ? 'ממשיכים' : 'עצירה';
+      case 'KeyR':
+        if (!this.hasMedia()) return null;
+        await this.api.media('restart');
+        return 'מההתחלה';
+    }
+    const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1];
+    if (digit != null) {
+      const k = SCENE_KEYS.find((x) => x.key === digit)!;
+      await this.api.setScene(SCENE_BY_DIGIT[+digit]);
+      return k.label;
+    }
+    if (scene === 'quiz') {
+      switch (e.code) {
+        // RTL: שמאלה = קדימה
+        case 'ArrowLeft': await this.api.quiz('next'); return 'השאלה הבאה';
+        case 'ArrowRight': await this.api.quiz('prev'); return 'השאלה הקודמת';
+        case 'Enter': case 'NumpadEnter': await this.api.quiz('reveal'); return 'חשיפת התשובה';
+        case 'KeyA': {
+          const on = !s?.quiz?.auto;
+          await this.api.quizAuto(on);
+          return on ? 'אוטומטי פועל' : 'אוטומטי כבוי';
+        }
+      }
+    }
+    if (scene === 'greetings' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return this.stepGreeting(s, e.code === 'ArrowLeft' ? 1 : -1);
+    return null;
+  }
+
+  /** השקופית הבאה / הקודמת (רק פעילות, לפי הסדר בניהול). מחוץ לשקופיות: הראשונה */
+  private async stepSlide(dir: 1 | -1): Promise<string> {
+    const list = this.show.slides().filter((x) => x.isActive);
+    if (!list.length) return this.fail('אין שקופיות. מוסיפים בניהול, מצגת.');
+    const s = this.show.state();
+    const at = s?.scene === 'slide' ? list.findIndex((x) => x.slideId === s.slideId) : -1;
+    const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : at + dir;
+    if (next < 0 || next >= list.length) return this.fail(dir > 0 ? 'זו השקופית האחרונה' : 'זו השקופית הראשונה');
+    await this.api.showSlide(list[next].slideId);
+    return `שקופית ${next + 1} מתוך ${list.length}`;
+  }
+
+  private async stepGreeting(s: ShowState | null, dir: 1 | -1): Promise<string> {
+    const list = this.show.greetings().filter((g) => g.greetingId != null);
+    if (!list.length) return this.fail('אין ברכות פעילות');
+    const at = list.findIndex((g) => g.greetingId === s?.greetingId);
+    const next = (Math.max(at, dir > 0 ? -1 : 0) + dir + list.length) % list.length;
+    await this.api.showGreeting(list[next].greetingId);
+    return `ברכה של ${list[next].senderName}`;
+  }
+
+  /** מקש שלא אפשר כרגע: הודעה בלבד, בלי שגיאה */
+  private fail(text: string): string {
+    this.say(text, false);
+    return '';
+  }
+
+  private failText(e: KeyboardEvent, err: unknown): string {
+    const status = (err as { error?: { status?: string } })?.error?.status;
+    if (this.inMusic()) {
+      if (status === 'NoMore') return 'אין עוד שאלות בגמר. W להכרזת זוכה.';
+      if (status === 'NotAsking') return 'אין שאלה פתוחה.';
+      if (status === 'AlreadyRevealed') return 'השאלה כבר נחשפה.';
+    }
+    if (status === 'Disabled' || e.code === 'KeyM') return 'הגמר המוזיקלי כבוי (ניהול, שאלות, גמר מוזיקלי).';
+    if (e.code === 'KeyW') return 'עוד אין משפחה שסיימה את המשחק.';
+    if (e.code === 'Digit4' || e.code === 'Numpad4') return 'אין שאלות פעילות בחידון.';
+    if (e.code === 'Digit5' || e.code === 'Numpad5') return 'הסטטיסטיקות יוצגו אחרי סיום המשחק בניהול.';
+    return 'הפעולה נכשלה.';
   }
 }
+
+const SCENE_BY_DIGIT = ['opening', 'welcome', 'leaderboard', 'greetings', 'quiz', 'stats', 'goal', 'wall', 'auction', 'raffle'] as const;

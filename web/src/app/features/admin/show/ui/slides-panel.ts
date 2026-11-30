@@ -4,6 +4,7 @@ import { Icon } from '../../../../shared/ui/icon/icon';
 import { canPlayVideo } from '../../../../shared/util/youtube';
 import { ShowApi, ShowSlide, ShowSlideDraft, ShowState } from '../../../show/data/show-api';
 import { ContentApi, uploadError } from '../../data/content-api';
+import { MediaSrcPipe } from '../../../../shared/util/media-src';
 
 const EMPTY: ShowSlideDraft = { slideId: null, title: '', body: null, imageUrl: null, audioUrl: null, videoUrl: null, isActive: true };
 
@@ -15,7 +16,7 @@ type UploadKind = 'image' | 'audio' | 'video';
  */
 @Component({
   selector: 'app-slides-panel',
-  imports: [Icon],
+  imports: [Icon, MediaSrcPipe],
   template: `
     <section class="card lg">
       <div class="head">
@@ -52,7 +53,7 @@ type UploadKind = 'image' | 'audio' | 'video';
             <div class="file">
               <span class="f-label"><app-icon name="mic" /> קריינות</span>
               @if (d.audioUrl; as src) {
-                <audio controls preload="none" [src]="src"></audio>
+                <audio controls preload="none" [src]="src | mediaSrc"></audio>
                 <button type="button" class="b link" (click)="patch({ audioUrl: null })">הסרה</button>
               }
               <label class="b lg press upload">

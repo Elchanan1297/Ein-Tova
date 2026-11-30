@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, output, s
 import { Icon, IconName } from '../../../../shared/ui/icon/icon';
 import { NarratableScene, ShowApi, ShowNarration } from '../../../show/data/show-api';
 import { ContentApi, uploadError } from '../../data/content-api';
+import { MediaSrcPipe } from '../../../../shared/util/media-src';
 
 const STAGES: { scene: NarratableScene; label: string; icon: IconName }[] = [
   { scene: 'welcome', label: 'פתיחה', icon: 'home' },
@@ -21,7 +22,7 @@ const STAGES: { scene: NarratableScene; label: string; icon: IconName }[] = [
 /** קריינות לכל שלב במצגת (לפתיחת האירוע יש כרטיס משלה): העלאה, החלפה, הסרה וכתובית */
 @Component({
   selector: 'app-narrations-panel',
-  imports: [Icon],
+  imports: [Icon, MediaSrcPipe],
   template: `
     <section class="card lg">
       <h2>קריינות לשלבים</h2>
@@ -51,7 +52,7 @@ const STAGES: { scene: NarratableScene; label: string; icon: IconName }[] = [
               }
             </div>
             @if (n) {
-              <audio controls preload="none" [src]="n.audioUrl"></audio>
+              <audio controls preload="none" [src]="n.audioUrl | mediaSrc"></audio>
               <label class="field">כתובית על המסך <small>לא חובה. נשמר כשיוצאים מהשדה</small>
                 <input type="text" maxlength="400" [value]="n.caption ?? ''" placeholder="מה שהקריין אומר, בקצרה"
                   (change)="saveCaption(n, $any($event.target).value)" />

@@ -18,7 +18,7 @@
 
       @for (c of grp.clips; track c.clipId ?? c.fileUrl) {
         <div class="clip" [class.off]="!c.isActive">
-          <audio controls preload="none" [src]="c.fileUrl"></audio>
+          <audio controls preload="none" [src]="c.fileUrl | mediaSrc"></audio>
           <input type="text" maxlength="300" placeholder="מה אבא אומר בקליפ (חובה)" [value]="c.transcript"
                  aria-label="תמלול" (input)="edit(c, { transcript: $any($event.target).value })" />
           <label class="check">

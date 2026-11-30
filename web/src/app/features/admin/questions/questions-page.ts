@@ -7,6 +7,7 @@ import { AdminQuestion, QuestionKind, QuestionsApi } from '../data/questions-api
 import { formatSec } from './ui/audio-clip';
 import { QuestionEditor } from './ui/question-editor';
 import { QuestionImport } from './ui/question-import';
+import { mediaSrc } from '../../../shared/util/media-src';
 import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 
 type Tab = 'game' | 'music';
@@ -32,7 +33,7 @@ function probeAudio(url: string): Promise<number | null> {
     a.preload = 'metadata';
     a.onloadedmetadata = () => done(isFinite(a.duration) ? a.duration : null);
     a.onerror = () => done(null);
-    a.src = url;
+    a.src = mediaSrc(url);
   });
 }
 
