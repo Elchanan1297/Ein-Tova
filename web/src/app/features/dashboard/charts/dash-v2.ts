@@ -4,6 +4,7 @@ import { EyeLoader } from '../../../shared/ui/eye-loader/eye-loader';
 import { GlassSelect, SelectOption } from '../../../shared/ui/select/glass-select';
 import { familyColors } from './chart-theme';
 import { CountUp } from '../../../shared/ui/count-up/count-up';
+import { PlaceBadge } from '../../../shared/ui/place-badge/place-badge';
 import {
   bubbleOption,
   hardestOption,
@@ -55,7 +56,7 @@ const STATUS_OPTIONS: SelectOption<StatusFilter>[] = [
 
 @Component({
   selector: 'app-dash-v2',
-  imports: [EChart, CountUp, EyeLoader, AiInsights, AiPublished, GlassSelect],
+  imports: [EChart, CountUp, EyeLoader, AiInsights, AiPublished, GlassSelect, PlaceBadge],
   providers: [DashStore],
   templateUrl: './dash-v2.html',
   styleUrl: './dash-v2.scss',

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { AiApi, Insight } from '../../dashboard/charts/ai-api';
 import { CountUp } from '../../../shared/ui/count-up/count-up';
+import { PlaceBadge } from '../../../shared/ui/place-badge/place-badge';
 import { familyColors } from '../../dashboard/charts/chart-theme';
 import { awardsOf, podiumOf, raceRows } from '../../dashboard/charts/dash-model';
 import { hardestOption, scaleFonts } from '../../dashboard/charts/dash-options';
@@ -24,7 +25,7 @@ const SLIDE_MS = 14000;
  */
 @Component({
   selector: 'app-stats-scene',
-  imports: [EChart, CountUp],
+  imports: [EChart, CountUp, PlaceBadge],
   providers: [DashStore],
   template: `
     @if (store.data(); as full) {
@@ -64,10 +65,13 @@ const SLIDE_MS = 14000;
               <div class="pod panel lg">
                 @for (x of podium(); track x.p.guestId) {
                   <div class="pc" [attr.data-place]="x.place">
-                    <div class="av" [style.--c]="colors().get(x.p.familyId)">{{ x.p.fullName.charAt(0) }}</div>
+                    <app-place-badge class="pb" [place]="x.place" />
                     <b>{{ x.p.fullName }}</b>
-                    <i>{{ x.p.familyName }}</i>
-                    <div class="bar" [attr.data-place]="x.place">{{ x.p.score }}</div>
+                    <i><span class="dot" [style.--c]="colors().get(x.p.familyId)"></span>{{ x.p.familyName }}</i>
+                    <div class="bar" [attr.data-place]="x.place">
+                      <span class="pl">{{ x.p.score }}</span>
+                      <span class="pt">נכונות</span>
+                    </div>
                   </div>
                 }
               </div>
@@ -178,38 +182,34 @@ const SLIDE_MS = 14000;
     .kpi { display: grid; justify-items: center; gap: 0.6vh; b { font: 800 9vh / 1 var(--font-display); font-variant-numeric: tabular-nums; } span { font-size: 2.4vh; color: rgba(248, 243, 234, 0.75); } }
 
     /* פודיום */
-    .pod { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; padding-top: 6vh; }
-    .pc { flex: 1; max-width: 22vh; text-align: center; min-width: 0; }
-    .av {
-      position: relative;
-      display: grid;
-      place-items: center;
-      width: 10vh;
-      height: 10vh;
-      margin: 0 auto 1.2vh;
-      border-radius: 50%;
-      font: 800 4vh var(--font-display);
-      color: #2a2010;
-      background: linear-gradient(150deg, #f6dfa0, #b08a48);
-      box-shadow: 0 0 0 0.5vh color-mix(in srgb, var(--c, #d9b66f) 50%, transparent), 0 1.4vh 3vh rgba(0, 0, 0, 0.4);
-    }
-    .pc[data-place='1'] .av { width: 13vh; height: 13vh; font-size: 5vh; &::before { content: '♛'; position: absolute; top: -5vh; font-size: 4.6vh; color: var(--color-gold); text-shadow: 0 0 2vh rgba(217, 182, 111, 0.8); } }
-    .pc b { display: block; font-size: 2.8vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .pc i { display: block; font-style: normal; font-size: 1.9vh; color: #9aa3c4; }
+    .pod { display: flex; align-items: flex-end; justify-content: center; gap: 1.2vh; padding-top: 4vh; border-bottom: 1px solid rgba(217, 182, 111, 0.4); }
+    .pc { --m: #d9b66f; flex: 1; max-width: 24vh; text-align: center; min-width: 0; }
+    .pc[data-place='2'] { --m: #bfc8dd; }
+    .pc[data-place='3'] { --m: #c98e5a; }
+    .pb { width: 8.5vh; margin-bottom: 1vh; }
+    .pc[data-place='1'] .pb { width: 11.5vh; }
+    .pc b { display: block; padding: 0 0.6vh; font-size: 2.8vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pc[data-place='1'] b { color: var(--color-gold); font-size: 3.2vh; }
+    .pc i { display: block; margin-bottom: 1.4vh; padding: 0 0.6vh; font-style: normal; font-size: 1.9vh; color: #9aa3c4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pc .dot { display: inline-block; width: 1vh; height: 1vh; margin-inline-end: 0.8vh; border-radius: 50%; background: var(--c, #d9b66f); }
     .bar {
-      display: grid;
-      place-items: start center;
-      margin-top: 1.4vh;
-      padding-top: 1.6vh;
-      border-radius: 2vh 2vh 0.6vh 0.6vh;
-      background: linear-gradient(180deg, rgba(217, 182, 111, 0.6), rgba(217, 182, 111, 0.06));
-      border: 1px solid rgba(217, 182, 111, 0.4);
-      font: 800 5vh var(--font-display);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2vh;
+      padding-top: 2vh;
+      border-radius: 1.2vh 1.2vh 0 0;
+      border: 1px solid color-mix(in srgb, var(--m) 40%, transparent);
+      border-bottom: 0;
+      border-top-color: color-mix(in srgb, var(--m) 80%, transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--m) 26%, transparent), color-mix(in srgb, var(--m) 3%, transparent) 85%);
       transform-origin: bottom;
       animation: grow 1.2s cubic-bezier(0.34, 1.5, 0.5, 1) both;
-      &[data-place='1'] { height: 30vh; animation-delay: 0.5s; }
-      &[data-place='2'] { height: 22vh; animation-delay: 0.3s; }
-      &[data-place='3'] { height: 16vh; animation-delay: 0.1s; }
+      .pl { font: 700 6vh / 1 var(--font-display); color: var(--m); }
+      .pt { font-size: 1.8vh; font-weight: 600; color: rgba(248, 243, 234, 0.6); }
+      &[data-place='1'] { height: 28vh; animation-delay: 0.5s; .pl { font-size: 8vh; } }
+      &[data-place='2'] { height: 21vh; animation-delay: 0.3s; }
+      &[data-place='3'] { height: 15vh; animation-delay: 0.1s; }
     }
     @keyframes grow { from { transform: scaleY(0); } }
     .awards { display: grid; grid-template-columns: 1fr 1fr; gap: 2vh; align-content: center; }
